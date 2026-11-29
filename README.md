@@ -37,11 +37,11 @@
 
 ## 개발
 
-빌드 없는 정적 파일이다. `index.html` + `app.js`(화면) + `lib.js`(계산) + `vendor/`(ExcelJS 4.4.0, jsQR 1.4.0).
+빌드 없는 정적 파일이다. 필요한 것은 Node.js 하나(npm install 없음). Live Server 확장은 페이지에 스크립트를 끼워 넣어 CSP 에 막히므로 쓰지 않는다. `index.html` + `app.js`(화면) + `lib.js`(계산) + `vendor/`(ExcelJS 4.4.0, jsQR 1.4.0).
 
 ```bash
-python3 -m http.server 8000   # http://localhost:8000 (ES 모듈이라 파일 더블클릭으로는 안 열림)
-npm test                      # node --test, lib.js 계산 시험
+npm start   # http://localhost:8000 (ES 모듈이라 파일 더블클릭으로는 안 열림, 고친 뒤 F5)
+npm test    # node --test, lib.js 계산 시험
 ```
 
 ## 배포
