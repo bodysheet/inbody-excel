@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- 사진과 값이 브라우저 밖으로 나가지 않게: 외부 요청(connect-src)과 외부 스크립트를 막는다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>인바디 엑셀</title>
+<style>
+  :root { --blue: #0055a6; --line: #c9d3e0; --ok: #2e8b3a; --bad: #c62828; --muted: #667; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Malgun Gothic", sans-serif; color: #1b1f24; background: #f6f8fb; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: var(--blue); color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  nav button { background: none; border: 0; color: #cfe0f5; font: inherit; padding: 6px 10px; cursor: pointer; border-radius: 6px; }
+  nav button.on { background: #fff; color: var(--blue); font-weight: 600; }
+  main { max-width: 1440px; margin: 0 auto; padding: 16px; }
+  .drop { display: block; padding: 28px 16px; border: 2px dashed var(--line); border-radius: 10px; background: #fff; text-align: center; cursor: pointer; }
+  .drop.over { border-color: var(--blue); background: #eef4fc; }
+  .note { color: var(--muted); font-size: 13px; margin: 6px 0 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 8px; }
+  .bar input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  button.main { font: inherit; padding: 7px 16px; border: 0; border-radius: 6px; background: var(--blue); color: #fff; cursor: pointer; }
+  button.main:disabled { background: #9aa8b8; cursor: default; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+  th { background: var(--blue); color: #fff; font-weight: 600; padding: 6px; white-space: nowrap; border: 1px solid #fff3; }
+  td { border: 1px solid var(--line); padding: 3px 6px; text-align: right; white-space: nowrap; }
+  td.l { text-align: left; }
+  td input { font: inherit; border: 0; background: transparent; text-align: inherit; padding: 3px 0; }
+  td input:focus { outline: 2px solid var(--blue); background: #eef4fc; }
+  td img { height: 44px; display: block; }
+  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  .warn td { background: #fff4e5; }
+  .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  textarea { width: 100%; font: 14px/1.5 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+  code { background: #e9eef5; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>인바디 엑셀</h1>
+  <nav><button data-tab="inbody" class="on">인바디</button><button data-tab="steps">걸음수</button></nav>
+</header>
+<main>
+  <section id="inbody">
+    <label class="drop" id="drop"><input type="file" id="files" accept="image/*" multiple hidden>
+      인바디 결과지 사진을 여기에 끌어 놓거나 눌러서 고르세요 (여러 장 가능)</label>
+    <p class="note">결과지 오른쪽의 QR 코드에서 값을 읽습니다. QR 이 보이게 찍어 주세요. 사진은 이 브라우저 안에서만 읽고 어디에도 보내지 않습니다.<br>
+      못 읽은 사진은 칸에 직접 넣으면 됩니다. 이름을 한 번 넣으면 같은 회원번호의 다른 사진에도 들어갑니다.</p>
+    <div class="wrap"><table id="photos"></table></div>
+    <div class="bar"><input id="title" size="16" aria-label="표 제목"><button class="main" id="xlsx" disabled>엑셀 받기</button></div>
+    <div class="wrap"><table id="people"></table></div>
+  </section>
+  <section id="steps" hidden>
+    <p class="note">임시 화면입니다. 운동인증을 어떤 형태로 받는지 정해지면 바꿉니다.<br>
+      한 줄에 <code>이름 날짜 걸음수</code> (칸은 탭이나 띄어쓰기, 걸음수는 없어도 됨). 엑셀에서 복사해 붙여도 됩니다. 걸음수는 달마다 더하고, 날짜는 운동인증 칸에 나열합니다.</p>
+    <textarea id="stepText" rows="10" placeholder="홍길동	4/3	12,345&#10;홍길동	4/5"></textarea>
+    <div class="bar"><button class="main" id="stepXlsx" disabled>엑셀 받기</button></div>
+    <div class="wrap"><table id="stepTable"></table></div>
+  </section>
+</main>
+<script src="vendor/jsQR.js"></script>
+<script src="vendor/exceljs.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

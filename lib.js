@@ -1,0 +1,86 @@
+// 화면과 상관없는 계산: QR 해석, 사람별 묶기, 변화 계산, 걸음수 집계 (node --test 로 시험)
+
+// true: 2분기 표 방식(감소율, 변화율 %), false: 3분기 표 방식(기준 - 최근 차이)
+export const RATE = false;
+
+const n4 = (s, i, div) => Number(s.slice(i, i + 4)) / div;
+
+// InBody 270 결과지 QR 글자(https://qrcode.inbody.com?IBData=270-...)를 값으로 바꾼다. 270 이 아니면 null
+// shortcut: 위치는 270 결과지 1장(2026-11)의 인쇄 값과 맞춰 찾은 것, 다른 기종(370, 570 등)이 나오면 그 결과지로 위치를 더 찾는다
+export function parseIBData(text) {
+  const d = /IBData=(270-[^&\s]*)/.exec(text)?.[1];
+  const m = d && /([MF])(20\d{12})(\d{92})/.exec(d);
+  if (!m) return null;
+  const [, , t, b] = m;
+  const r = {
+    id: /^270-.{12}([^!]*)/.exec(d)[1],
+    date: `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)} ${t.slice(8, 10)}:${t.slice(10, 12)}`,
+    fat: n4(b, 24, 10),     // 체지방량 kg
+    weight: n4(b, 52, 10),  // 체중 kg
+    smm: n4(b, 68, 10),     // 골격근량 kg
+    pbf: n4(b, 85, 10),     // 체지방률 % (80 은 뜻 모르는 한 글자, 81 BMI)
+    score: Number(b.slice(89, 92)), // 인바디점수
+  };
+  // 위치가 어긋나면 체지방률 = 체지방량 / 체중 이 안 맞는다
+  r.ok = Math.abs(r.fat / r.weight * 100 - r.pbf) < 0.5 && r.score >= 30 && r.score <= 120;
+  return r;
+}
+
+export const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
+const round = (x, k) => Math.round((x + Number.EPSILON) * 10 ** k) / 10 ** k;
+const diff = (a, b, f) => (a == null || b == null ? null : f(a, b));
+
+// 기준 b, 최근 l 의 변화 (엑셀 수식과 같은 계산)
+export function change(b, l) {
+  return RATE
+    ? { pbf: diff(b.pbf, l.pbf, (x, y) => round((x - y) / x * 100, 2)), smm: diff(b.smm, l.smm, (x, y) => round((y - x) / x * 100, 2)), score: diff(b.score, l.score, (x, y) => y - x) }
+    : { pbf: diff(b.pbf, l.pbf, (x, y) => round(x - y, 1)), smm: diff(b.smm, l.smm, (x, y) => round(y - x, 1)), score: diff(b.score, l.score, (x, y) => y - x) };
+}
+
+// 사진 행들 -> 사람 행. 이름(없으면 회원번호)으로 묶고, 가장 이른 검사 = 기준, 가장 늦은 검사 = 최근. 값이 하나도 없는 행(못 읽은 사진)은 뺀다
+export function people(rows) {
+  const g = new Map();
+  for (const r of rows) {
+    if (num(r.pbf) == null && num(r.smm) == null && num(r.score) == null) continue;
+    const k = r.name.trim() || r.id || r.file;
+    g.set(k, [...(g.get(k) || []), r]);
+  }
+  const vals = r => r && { pbf: num(r.pbf), smm: num(r.smm), score: num(r.score), date: r.date };
+  return [...g.values()]
+    .map(list => {
+      list.sort((a, c) => a.date.localeCompare(c.date));
+      const base = vals(list[0]), last = list.length > 1 ? vals(list.at(-1)) : null;
+      return { name: list[0].name.trim(), id: list[0].id, base, last, d: last ? change(base, last) : null };
+    })
+    .sort((a, c) => (!a.name - !c.name) || a.name.localeCompare(c.name, 'ko'));
+}
+
+// 검사일 중 가장 늦은 날의 분기 -> "3분기(7월~9월)"
+export function quarterTitle(dates) {
+  const d = dates.filter(Boolean).sort().at(-1);
+  const m = d ? Number(d.slice(5, 7)) : new Date().getMonth() + 1;
+  const q = Math.ceil(m / 3);
+  return `${q}분기(${q * 3 - 2}월~${q * 3}월)`;
+}
+
+// 걸음수 임시 입력: 한 줄에 "이름 날짜 [걸음수]" (탭이나 띄어쓰기, 날짜는 4/3, 2026-04-03, 2026.4.3.)
+// shortcut: 운동인증 입력 방식이 정해지기 전 임시 형식, 정해지면 이 함수만 바꾼다
+export function parseSteps(text) {
+  const map = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*(\S+)\s+(?:\d{4}[.\-/]\s*)?(\d{1,2})[.\-/]\s*(\d{1,2})\.?(?:\s+([\d,]+))?\s*$/.exec(line);
+    if (!m) continue;
+    const [, name, mo, day, steps] = m;
+    const p = map.get(name) || { name, months: {}, dates: [] };
+    if (steps) p.months[+mo] = (p.months[+mo] || 0) + Number(steps.replace(/,/g, ''));
+    p.dates.push([+mo, +day]);
+    map.set(name, p);
+  }
+  const rows = [...map.values()].map(p => ({
+    ...p,
+    dates: [...new Set(p.dates.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([mo, d]) => `${mo}/${d}`))],
+  }));
+  const all = rows.flatMap(p => p.dates.map(s => +s.split('/')[0]));
+  const months = all.length ? Array.from({ length: Math.max(...all) - Math.min(...all) + 1 }, (_, i) => Math.min(...all) + i) : [];
+  return { months, rows };
+}

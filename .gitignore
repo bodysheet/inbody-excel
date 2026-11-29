@@ -1,0 +1,8 @@
+node_modules/
+samples/
+*.xlsx
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
