@@ -77,7 +77,7 @@
   <thead><tr><th>할 일</th><th>하는 법</th></tr></thead>
   <tbody>
     <tr><td>초대 수락</td><td>저장소 주인에게 GitHub 아이디를 알려 주면 초대 메일이 옵니다. 메일 링크나 <code>github.com/bodysheet/inbody-excel/invitations</code> 에서 Accept. 수락해야 올리기(push)가 됩니다</td></tr>
-    <tr><td>Git</td><td>VS Code 소스 제어에 "Git 설치" 안내가 보이거나 복제할 때 "Git이 설치되지 않아 저장소를 복제할 수 없습니다" 가 뜨면 <code>git-scm.com</code> 에서 Git for Windows 를 기본값으로 설치하고 VS Code 를 다시 켭니다</td></tr>
+    <tr><td>Git</td><td>명령 팔레트(Ctrl+Shift+P)에 <code>Git: 클론</code> 이 안 나오거나 소스 제어(Ctrl+Shift+G)에 "Git 다운로드" 안내가 보이면 이 PC 에 Git 이 없는 것입니다. <code>git-scm.com/download/win</code> 에서 Git for Windows 를 받아 기본값으로 설치하고 VS Code 를 완전히 껐다 켭니다. 설치 권한이 없으면 같은 곳의 Portable 판을 풀고 VS Code 설정 <code>git.path</code> 에 그 폴더의 <code>cmd\git.exe</code> 경로를 넣습니다</td></tr>
     <tr><td>Node.js</td><td>띄워 보기(npm start)와 시험(npm test)에 씁니다. <code>nodejs.org</code> 의 LTS 설치. <code>npm install</code> 은 필요 없습니다</td></tr>
   </tbody>
 </table>
@@ -87,7 +87,7 @@
 
 <div class="step">
 <h3>1-1. 명령 팔레트에서 Git: 클론</h3>
-<p>Ctrl+Shift+P 를 누르고 <code>Git: 클론</code> (영문 Git: Clone) 을 고릅니다. 바로 위에 있는 <b>Git: 복제(재귀)</b> 가 아닙니다.</p>
+<p>Ctrl+Shift+P 를 누르고 <code>Git: 클론</code> (영문 Git: Clone) 을 고릅니다. 바로 위에 있는 <b>Git: 복제(재귀)</b> 가 아닙니다. 목록에 Git: 클론 자체가 없으면 Git 이 설치되지 않은 것이니 0장의 Git 줄대로 설치합니다.</p>
 <figure class="w80"><img src="guide-img/g01_clone_cmd.png" alt="명령 팔레트 Git: 클론"></figure>
 </div>
 
