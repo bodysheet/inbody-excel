@@ -61,7 +61,7 @@
 
 ```bash
 npm start   # http://localhost:8000 (ES 모듈이라 파일 더블클릭으로는 안 열림, 고친 뒤 F5)
-npm test    # node --test, lib.js 계산 시험
+npm test    # node --test, lib.js 계산 시험 26건 (cases.test.js 는 실제 2분기, 3분기 엑셀 숫자 재현 포함)
 ```
 
 ## 배포
