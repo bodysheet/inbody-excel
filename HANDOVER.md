@@ -12,7 +12,8 @@
   - 동의 문구의 보유 기간 기본값 '분기 결과 정리 후 삭제'(코드 맨 위 KEEP) -> 사용자 확인 필요
 - 브라우저 시험 ~/work/tools/inbody-e2e/e2e2.cjs (15항목 통과)
 - 공동 개발자 parcae0411-sys 쓰기 권한 초대 보냄(11/29)
-- 주소 변경: 사용자가 GitHub 조직 bodysheet 를 만들면 저장소를 옮기고 https://bodysheet.github.io/inbody-excel/ 로. 그때 README, guide.html(주소, 스크린샷 g04, g16, g19, g21 의 goormigrm), CLAUDE.md, 메모리 같이 바꿈
+- 주소 변경 끝(11/29 밤): 사용자가 GitHub 조직 bodysheet 를 만들고 저장소를 옮김 -> https://bodysheet.github.io/inbody-excel/ (옛 개인 계정 주소는 404). Pages 설정, 공동 개발자 초대는 그대로 옮겨짐
+  - 문서, 가이드 그림에서 개인 아이디를 뺌. 이후 커밋 작성자는 bodysheet. 옛 커밋 기록의 작성자는 그대로(바꾸려면 기록을 다시 써서 강제 push, 사용자 결정 필요)
 
 ## 2026-11-29 저녁 가이드를 실제 VS Code 화면으로
 
@@ -25,7 +26,7 @@
 
 ## 2026-11-29 오후 공개, 가이드
 
-- 사용자 결정: 저장소 공개 + GitHub Pages(https://goormigrm.github.io/inbody-excel/). Cloudflare 안 씀
+- 사용자 결정: 저장소 공개 + GitHub Pages(처음엔 개인 계정 주소, 밤에 조직 bodysheet 로 옮김). Cloudflare 안 씀
 - 공동 개발자는 AI 없이 VS Code 로 작업 -> guide.html, guide.pdf(사이트 머리 오른쪽에서 받음). PDF 는 tools/guide-pdf.cjs(WSL 에서 /mnt/c/Windows/Fonts 맑은 고딕)
 - 기다리는 것(사용자가 알려 줌): 변화 계산 방식, 걸음수 입력 형태, 공동 개발자 GitHub 아이디(받으면 `gh api -X PUT repos/goormigrm/inbody-excel/collaborators/<아이디> -f permission=push`)
 

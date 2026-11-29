@@ -21,7 +21,7 @@
 
 서버 없이 구글 설문을 저장소로 쓴다. 사진과 회원번호는 각자 휴대폰 밖으로 나가지 않고, 설문에는 이름, 측정일, 체지방률, 골격근량, 인바디점수만 들어간다.
 
-1. 담당자: 페이지의 "각자 휴대폰으로 제출받기" 를 펼쳐 **설문 만들기 코드 복사** -> script.new 에 붙여 넣고 저장 -> 실행 -> 권한 허용
+1. 담당자: 페이지의 "각자 휴대폰으로 제출받기" 를 펼쳐 **설문 만들기 코드 복사** -> script.new 에 붙여 넣고 저장(Ctrl+S, 저장해야 실행 버튼이 켜짐) -> 함수 makeForm 실행 -> 권한 허용
    - 담당자 구글 드라이브에 설문(값 5칸 + 개인정보 동의, 민감정보 동의)과 응답 시트가 생긴다
    - 실행 로그에 1. 제출 페이지 주소, 2. 설문 고치기, 3. 응답 시트 주소가 나온다
    - 보유 기간 문구는 코드 맨 위 `KEEP` 을 고친 뒤 실행하거나, 만든 뒤 설문에서 고친다
@@ -66,7 +66,7 @@ npm test    # node --test, lib.js 계산 시험
 
 ## 배포
 
-공개 저장소 + GitHub Pages. main 에 push 하면 1~2분 뒤 https://goormigrm.github.io/inbody-excel/ 에 반영된다(Actions 탭의 pages build and deployment). `.nojekyll` 로 Jekyll 변환은 끔.
+공개 저장소 + GitHub Pages. main 에 push 하면 1~2분 뒤 https://bodysheet.github.io/inbody-excel/ 에 반영된다(Actions 탭의 pages build and deployment). `.nojekyll` 로 Jekyll 변환은 끔.
 
 페이지에 데이터가 없고(모두 각자 브라우저에서 처리) DB 도 없어서 공개해도 된다. 결과지 사진, 엑셀만 저장소에 올리지 않으면 된다.
 
