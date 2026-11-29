@@ -50,5 +50,6 @@ function makeForm() {
   console.log('2. 설문 고치기: ' + form.getEditUrl());
   console.log('3. 응답 시트 (파일 > 다운로드 > CSV 로 받아 인바디 엑셀 페이지에 놓기): ' + ss.getUrl());
 }
+// ---- 코드 끝 (이 줄까지 붙어 있어야 합니다) ----
 `;
 }
