@@ -5,39 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>인바디 엑셀 개발 가이드</title>
-<!-- 고친 뒤 크롬, 엣지에서 열고 Ctrl+P -> 대상 "PDF로 저장" -> guide.pdf 로 덮어쓴다 -->
+<!-- 고친 뒤 크롬, 엣지에서 열고 Ctrl+P -> 대상 "PDF로 저장" -> guide.pdf 로 덮어쓴다 (그림은 guide-img/) -->
 <style>
-  @page { size: A4; margin: 15mm 15mm 16mm; }
+  @page { size: A4; margin: 14mm 14mm 15mm; }
   :root { --blue: #0055a6; --line: #c9d3e0; }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 800px; padding: 16px; font: 10.5pt/1.6 "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; color: #1b1f24; word-break: keep-all; overflow-wrap: anywhere; }
+  body { margin: 0 auto; max-width: 820px; padding: 16px; font: 10.3pt/1.6 "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; color: #1b1f24; word-break: keep-all; overflow-wrap: anywhere; }
   @media print { body { padding: 0; max-width: none; } }
   h1 { font-size: 20pt; margin: 0 0 4px; color: var(--blue); }
-  .sub { color: #556; margin: 0 0 14px; }
-  h2 { font-size: 13pt; margin: 20px 0 8px; padding: 3px 0 3px 10px; border-left: 5px solid var(--blue); break-after: avoid; }
+  .sub { color: #556; margin: 0 0 12px; }
+  h2 { font-size: 13pt; margin: 18px 0 8px; padding: 3px 0 3px 10px; border-left: 5px solid var(--blue); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; color: var(--blue); break-after: avoid; }
   section { break-inside: avoid; }
-  section.long { break-inside: auto; }
+  .new { break-before: page; }
   p { margin: 4px 0 8px; }
-  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.8pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.6pt; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th { background: var(--blue); color: #fff; font-weight: 600; padding: 5px 7px; text-align: left; border: 1px solid var(--blue); }
   td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
   td:first-child { white-space: nowrap; font-weight: 600; }
-  code { font-family: Consolas, "D2Coding", monospace; background: #eef2f7; padding: 0 4px; border-radius: 3px; font-size: 9.5pt; white-space: nowrap; }
-  pre { font-family: Consolas, "D2Coding", monospace; background: #1f2630; color: #e8eef5; padding: 8px 10px; border-radius: 5px; font-size: 9.3pt; margin: 6px 0 10px; white-space: pre-wrap; break-inside: avoid; }
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 8px 0 12px; }
+  code { font-family: Consolas, "D2Coding", monospace; background: #eef2f7; padding: 0 4px; border-radius: 3px; font-size: 9.3pt; white-space: nowrap; }
+  pre { font-family: Consolas, "D2Coding", monospace; background: #1f2630; color: #e8eef5; padding: 8px 10px; border-radius: 5px; font-size: 9.2pt; margin: 6px 0 8px; white-space: pre-wrap; break-inside: avoid; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 8px 0 10px; }
   .flow b { background: #e8f0fa; border: 1px solid #9dbbe0; border-radius: 6px; padding: 5px 6px; font-weight: 600; font-size: 9pt; text-align: center; }
-  .flow b small { display: block; font-weight: 400; color: #445; font-size: 8.6pt; }
+  .flow b small { display: block; font-weight: 400; color: #445; font-size: 8.4pt; }
   .flow i { font-style: normal; color: var(--blue); font-weight: 700; }
-  .box { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 6px; padding: 7px 10px; margin: 8px 0; }
-  ul { margin: 4px 0 8px; padding-left: 20px; }
+  .box { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 6px; padding: 7px 10px; margin: 8px 0; break-inside: avoid; }
+  ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  figure { margin: 6px 0 12px; break-inside: avoid; }
+  figure img { display: block; max-width: 100%; border: 1px solid #9aa6b5; border-radius: 4px; }
+  figcaption { font-size: 8.8pt; color: #556; margin-top: 3px; }
+  .w100 img { width: 100%; } .w80 img { width: 80%; } .w65 img { width: 65%; } .w55 img { width: 55%; } .w45 img { width: 45%; } .w38 img { width: 38%; }
+  .pair { display: flex; gap: 12px; align-items: flex-start; break-inside: avoid; }
+  .pair figure { flex: 1; }
+  .pair figure img { width: 100%; }
+  .step { break-inside: avoid; }
 </style>
 </head>
 <body>
 
 <h1>인바디 엑셀 개발 가이드</h1>
-<p class="sub">VS Code 와 GitHub 로 같이 고치고 올리는 방법 (2026-11-29)</p>
+<p class="sub">VS Code 와 GitHub 로 같이 고치고 올리는 방법 (2026-11-29). 그림은 VS Code 1.148 한국어 화면에서 이 순서대로 직접 해 보고 찍은 것입니다. 영문 화면이면 괄호 안 이름을 찾습니다.</p>
 
 <table>
   <thead><tr><th>항목</th><th>주소</th></tr></thead>
@@ -49,50 +59,83 @@
 
 <section>
 <h2>큰 그림</h2>
-<p>빌드가 없는 정적 웹페이지입니다. main 에 올리면(push) 1~2분 뒤 사이트에 그대로 반영됩니다. 매번 아래 순서로 일합니다.</p>
+<p>빌드가 없는 정적 웹페이지입니다. main 에 올리면 1~2분 뒤 사이트에 그대로 반영됩니다. 처음 한 번 1장을 하고, 그 뒤로는 매번 아래 순서로 일합니다.</p>
 <div class="flow">
-  <b>1. 받기<small>Pull</small></b><i>-&gt;</i>
-  <b>2. 고치기<small>VS Code</small></b><i>-&gt;</i>
-  <b>3. 띄워 보기<small>Go Live</small></b><i>-&gt;</i>
+  <b>1. 받기<small>풀</small></b><i>-&gt;</i>
+  <b>2. 고치기<small>Ctrl+S</small></b><i>-&gt;</i>
+  <b>3. 띄워 보기<small>npm start</small></b><i>-&gt;</i>
   <b>4. 시험<small>npm test</small></b><i>-&gt;</i>
-  <b>5. 커밋<small>Commit</small></b><i>-&gt;</i>
-  <b>6. 올리기<small>Sync Changes</small></b><i>-&gt;</i>
+  <b>5. 커밋<small>커밋</small></b><i>-&gt;</i>
+  <b>6. 올리기<small>변경 내용 동기화</small></b><i>-&gt;</i>
   <b>7. 사이트 반영<small>1~2분 뒤</small></b>
 </div>
 </section>
 
 <section>
-<h2>1. 준비 (한 번만)</h2>
+<h2>0. 미리 확인 (한 번만)</h2>
 <table>
-  <thead><tr><th>할 일</th><th>하는 법</th><th>확인</th></tr></thead>
+  <thead><tr><th>할 일</th><th>하는 법</th></tr></thead>
   <tbody>
-    <tr><td>초대 수락</td><td>저장소 주인에게 GitHub 아이디를 알려 주면 초대 메일이 옵니다. 메일의 링크나 <code>github.com/goormigrm/inbody-excel/invitations</code> 에서 Accept</td><td>저장소 화면에 Settings 대신 내 권한(Write)이 보임. 수락 전에는 올리기가 403 으로 거절됨</td></tr>
-    <tr><td>Git 설치</td><td><code>git-scm.com</code> 에서 Git for Windows 를 받아 기본값으로 설치</td><td>VS Code 터미널에서 <code>git --version</code></td></tr>
-    <tr><td>VS Code 설치</td><td><code>code.visualstudio.com</code></td><td></td></tr>
-    <tr><td>Node.js 설치</td><td><code>nodejs.org</code> 의 LTS. 시험(npm test)에만 씁니다. <code>npm install</code> 은 필요 없음</td><td><code>node -v</code> 가 v20 이상</td></tr>
-    <tr><td>Live Server 확장</td><td>VS Code 확장(Ctrl+Shift+X)에서 <code>Live Server</code> (Ritwick Dey) 설치</td><td>오른쪽 아래 상태 표시줄에 Go Live</td></tr>
-    <tr><td>Git 이름, 메일</td><td>VS Code 터미널(Ctrl+`)에서 아래 두 줄. 메일을 감추려면 GitHub Settings -&gt; Emails 의 noreply 주소</td><td><code>git config --global --list</code></td></tr>
+    <tr><td>초대 수락</td><td>저장소 주인에게 GitHub 아이디를 알려 주면 초대 메일이 옵니다. 메일 링크나 <code>github.com/goormigrm/inbody-excel/invitations</code> 에서 Accept. 수락해야 올리기(push)가 됩니다</td></tr>
+    <tr><td>Git</td><td>VS Code 소스 제어에 "Git 설치" 안내가 보이거나 복제할 때 "Git이 설치되지 않아 저장소를 복제할 수 없습니다" 가 뜨면 <code>git-scm.com</code> 에서 Git for Windows 를 기본값으로 설치하고 VS Code 를 다시 켭니다</td></tr>
+    <tr><td>Node.js</td><td>띄워 보기(npm start)와 시험(npm test)에 씁니다. <code>nodejs.org</code> 의 LTS 설치. <code>npm install</code> 은 필요 없습니다</td></tr>
   </tbody>
 </table>
+</section>
+
+<h2 class="new">1. GitHub 연동, 저장소 받기 (한 번만)</h2>
+
+<div class="step">
+<h3>1-1. 명령 팔레트에서 Git: 클론</h3>
+<p>Ctrl+Shift+P 를 누르고 <code>Git: 클론</code> (영문 Git: Clone) 을 고릅니다. 바로 위에 있는 <b>Git: 복제(재귀)</b> 가 아닙니다.</p>
+<figure class="w80"><img src="guide-img/g01_clone_cmd.png" alt="명령 팔레트 Git: 클론"></figure>
+</div>
+
+<div class="step">
+<h3>1-2. GitHub에서 복제 -> 로그인 허용</h3>
+<p>"GitHub에서 복제" 를 누르면 GitHub 로그인을 묻습니다. <b>허용</b> -> 브라우저에서 GitHub 로그인 -> Authorize Visual-Studio-Code -> VS Code 로 돌아오면 저장소 목록이 나옵니다. <code>goormigrm/inbody-excel</code> 을 고릅니다(입력해서 찾을 수 있음).</p>
+<div class="pair">
+  <figure><img src="guide-img/g02_clone_pick.png" alt="GitHub에서 복제"><figcaption>GitHub에서 복제 (원격 소스)</figcaption></figure>
+  <figure><img src="guide-img/g03_signin.png" alt="로그인 허용"><figcaption>허용을 누르면 브라우저가 열림</figcaption></figure>
+</div>
+<p>공개 저장소라서 로그인 없이 주소를 바로 넣어 받아도 됩니다. 그때는 칸에 <code>https://github.com/goormigrm/inbody-excel.git</code> 을 붙여 넣고 Enter.</p>
+<figure class="w80"><img src="guide-img/g04_clone_url.png" alt="주소로 복제"></figure>
+</div>
+
+<div class="step">
+<h3>1-3. 받을 폴더 고르기 -> 열기</h3>
+<p>폴더 선택 창에서 받을 곳(예: 문서 폴더)을 고르고 <b>리포지토리 대상으로 선택</b> (Select as Repository Destination). 그 폴더 안에 <code>inbody-excel</code> 폴더가 생깁니다. 다 받으면 묻는 창에서 <b>열기</b>.</p>
+<figure class="w65"><img src="guide-img/g05_clone_open.png" alt="리포지토리를 여시겠습니까"></figure>
+</div>
+
+<div class="step">
+<h3>1-4. 폴더 신뢰</h3>
+<p>처음 연 폴더는 제한 모드로 열립니다. 위쪽 띠의 <b>관리</b> -> 작업 영역 신뢰 화면의 <b>신뢰</b>. (신뢰를 묻는 창이 바로 뜨면 "예, 작성자를 신뢰합니다")</p>
+<figure class="w100"><img src="guide-img/g06_restricted.png" alt="제한 모드 띠"></figure>
+<figure class="w80"><img src="guide-img/g07_trust.png" alt="작업 영역 신뢰"></figure>
+</div>
+
+<div class="step">
+<h3>1-5. Git 이름, 메일, 받는 방식 설정</h3>
+<p>터미널(Ctrl+`)에서 아래 세 줄. 커밋에 남을 이름과 메일입니다. 메일을 감추려면 GitHub Settings -&gt; Emails 의 noreply 주소를 씁니다.</p>
 <pre>git config --global user.name  "내 GitHub 아이디"
-git config --global user.email "GitHub 에 등록한 메일"</pre>
-</section>
+git config --global user.email "GitHub 에 등록한 메일"
+git config --global pull.rebase false</pre>
+<p>세 번째 줄이 없으면 둘이 같은 때 고친 뒤 올릴 때 동기화가 Git 오류로 멈춥니다(직접 확인함). 한 번만 하면 됩니다.</p>
+<figure class="w80"><img src="guide-img/g08_gitconfig.png" alt="터미널 git config"></figure>
+</div>
+
+<div class="step">
+<h3>1-6. 그 밖에 처음 한 번 뜨는 것</h3>
+<ul>
+  <li>"git fetch 을(를) 정기적으로 실행하도록 하시겠습니까?" -&gt; <b>예</b> (상대가 올린 것을 알아서 확인)</li>
+  <li>처음 올릴 때 GitHub 로그인 창이 한 번 더 뜰 수 있습니다 -&gt; Sign in with your browser 로 로그인</li>
+</ul>
+<figure class="w55"><img src="guide-img/g20_fetch.png" alt="git fetch 정기 실행"></figure>
+</div>
 
 <section>
-<h2>2. 저장소 받기 (Clone, 한 번만)</h2>
-<table>
-  <thead><tr><th>순서</th><th>누를 것</th></tr></thead>
-  <tbody>
-    <tr><td>1</td><td>Ctrl+Shift+P -&gt; <code>Git: Clone</code> (한글 화면은 <code>Git: 복제</code>)</td></tr>
-    <tr><td>2</td><td>Clone from GitHub -&gt; GitHub 로그인 허용(Allow) -&gt; 브라우저에서 Authorize</td></tr>
-    <tr><td>3</td><td>목록에서 <code>goormigrm/inbody-excel</code> 선택 -&gt; 받을 폴더 선택 -&gt; Open</td></tr>
-  </tbody>
-</table>
-<p>터미널로 받아도 됩니다: <code>git clone https://github.com/goormigrm/inbody-excel.git</code> 후 VS Code 에서 File -&gt; Open Folder.</p>
-</section>
-
-<section>
-<h2>3. 파일 구조</h2>
+<h2>2. 파일 구조</h2>
 <table>
   <thead><tr><th>파일</th><th>내용</th></tr></thead>
   <tbody>
@@ -100,8 +143,9 @@ git config --global user.email "GitHub 에 등록한 메일"</pre>
     <tr><td>app.js</td><td>화면 동작: 사진 받기, QR 읽기, 사진 표, 사람 표, 엑셀 만들기, 걸음수 탭</td></tr>
     <tr><td>lib.js</td><td>계산만: QR 글자 해석(parseIBData), 사람별 기준/최근 묶기(people), 변화 계산(change), 분기 제목, 걸음수 집계(parseSteps)</td></tr>
     <tr><td>lib.test.js</td><td>lib.js 시험 (npm test)</td></tr>
+    <tr><td>tools/serve.js</td><td>띄워 보기용 작은 서버 (npm start)</td></tr>
     <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR). 고치지 않음</td></tr>
-    <tr><td>guide.html, guide.pdf</td><td>이 가이드 (사이트 오른쪽 위에서 받음)</td></tr>
+    <tr><td>guide.html, guide-img/, guide.pdf</td><td>이 가이드 (사이트 오른쪽 위에서 받음)</td></tr>
     <tr><td>README.md, HANDOVER.md</td><td>설명, 이어 가기 기록(날짜별, 맨 위가 최신)</td></tr>
   </tbody>
 </table>
@@ -109,11 +153,11 @@ git config --global user.email "GitHub 에 등록한 메일"</pre>
 </section>
 
 <section>
-<h2>4. 자주 고칠 곳</h2>
+<h2>3. 자주 고칠 곳</h2>
 <table>
   <thead><tr><th>바꿀 것</th><th>위치</th></tr></thead>
   <tbody>
-    <tr><td>변화 계산 방식</td><td>lib.js 맨 위 <code>RATE</code> (true = 비율 %, false = 차이). 엑셀 수식은 app.js 엑셀 부분</td></tr>
+    <tr><td>변화 계산 방식</td><td>lib.js 4줄 <code>RATE</code> (true = 비율 %, false = 차이). 엑셀 수식은 app.js 엑셀 부분</td></tr>
     <tr><td>엑셀 머리글</td><td>app.js <code>HEAD</code></td></tr>
     <tr><td>엑셀 색, 칸 폭, 수식</td><td>app.js <code>// ---- 엑셀</code> 아래</td></tr>
     <tr><td>걸음수 입력 형식</td><td>lib.js <code>parseSteps</code>, app.js <code>// ---- 걸음수</code> 아래</td></tr>
@@ -121,38 +165,97 @@ git config --global user.email "GitHub 에 등록한 메일"</pre>
     <tr><td>다른 인바디 기종</td><td>lib.js <code>parseIBData</code> (지금은 InBody 270 만)</td></tr>
   </tbody>
 </table>
-<p>lib.js 를 고치면 lib.test.js 의 기대값도 같이 고칩니다.</p>
+<p>lib.js 를 고치면 lib.test.js 의 기대값도 같이 고칩니다. 파일은 Ctrl+P 에 이름을 쳐서 엽니다.</p>
 </section>
 
-<section class="long">
-<h2>5. 매번 하는 순서</h2>
+<h2>4. 매번 하는 순서</h2>
+
+<div class="step">
+<h3>4-1. 받기 (풀)</h3>
+<p>시작 전에 상대가 올린 것을 먼저 받습니다. 왼쪽 소스 제어(Ctrl+Shift+G) -&gt; "변경 내용" 줄의 <b>...</b> (기타 작업) -&gt; <b>풀</b> (Pull).</p>
+<figure class="w65"><img src="guide-img/g16_pull_menu.png" alt="기타 작업 메뉴 풀"></figure>
+</div>
+
+<div class="step">
+<h3>4-2. 고치기, 띄워 보기 (npm start)</h3>
+<p>파일을 고치고 Ctrl+S. 터미널(Ctrl+`)에서 <code>npm start</code> 후 브라우저로 <code>http://localhost:8000</code> 을 엽니다. 고칠 때마다 브라우저에서 F5. 끌 때는 터미널에서 Ctrl+C.</p>
+<figure class="w80"><img src="guide-img/g10_npmstart.png" alt="npm start"></figure>
+</div>
+<div class="step">
+<figure class="w80"><img src="guide-img/g22_browser.png" alt="브라우저 화면"><figcaption>가짜 회원 QR 2장을 넣어 본 화면</figcaption></figure>
+<div class="box">index.html 을 더블클릭하면 빈 화면입니다(ES 모듈이라 웹 서버가 필요). Live Server 확장은 페이지에 스크립트를 끼워 넣어 보안 설정(CSP)에 막히므로 쓰지 않습니다.</div>
+</div>
+
+<div class="step">
+<h3>4-3. 시험 (npm test)</h3>
+<p>npm start 를 끄거나 터미널 + 로 새 터미널을 열고 <code>npm test</code>. <b>fail 0</b> 이면 통과입니다.</p>
+<figure class="w80"><img src="guide-img/g09_npmtest.png" alt="npm test"></figure>
+</div>
+
+<div class="step">
+<h3>4-4. 바뀐 것 확인, 커밋</h3>
+<p>소스 제어에서 바뀐 파일을 누르면 왼쪽(전), 오른쪽(후)으로 비교됩니다. 아래 그림은 lib.js 의 RATE 를 false 에서 true 로 바꾼 것입니다.</p>
+<figure class="w100"><img src="guide-img/g11_diff.png" alt="전 후 비교"></figure>
+</div>
+
+<div class="step">
+<p>메시지 칸에 무엇을 왜 바꿨는지 적고(한국어 가능) <b>커밋</b>. "커밋할 스테이징된 변경 사항이 없습니다" 를 물으면 <b>예</b> (항상 = 다음부터 묻지 않고 같은 동작).</p>
+<div class="pair">
+  <figure><img src="guide-img/g12_commit_msg.png" alt="커밋 메시지"></figure>
+  <figure><img src="guide-img/g13_smartcommit.png" alt="스테이징 없음 질문"></figure>
+</div>
+</div>
+
+<div class="step">
+<h3>4-5. 올리기 (변경 내용 동기화)</h3>
+<p>커밋하면 버튼이 <b>변경 내용 동기화</b> (Sync Changes) 로 바뀝니다. 누르면 받기와 올리기를 같이 합니다. 확인 창에서 <b>확인</b>.</p>
+<div class="pair">
+  <figure><img src="guide-img/g14_sync.png" alt="변경 내용 동기화"></figure>
+  <figure><img src="guide-img/g15_sync_confirm.png" alt="동기화 확인"></figure>
+</div>
+</div>
+
+<div class="step">
+<h3>4-6. 사이트 반영 확인</h3>
+<p>1~2분 뒤 사이트에서 Ctrl+F5. 저장소 Actions 탭의 pages build and deployment 가 초록 체크면 반영된 것입니다. GitHub Pages 는 최대 10분 캐시가 있습니다.</p>
+</div>
+
+<h2>5. 둘이 같은 곳을 고쳤을 때 (충돌)</h2>
+
+<div class="step">
+<p>상대가 먼저 올린 줄을 나도 고쳐서 동기화하면 "병합 충돌이 있습니다" 알림이 뜹니다. 소스 제어의 "변경 사항 병합" 에 있는 파일을 열면 충돌한 곳 위에 고르는 글자가 나옵니다.</p>
+<figure class="w100"><img src="guide-img/g17_conflict.png" alt="충돌 표시"></figure>
 <table>
-  <thead><tr><th>단계</th><th>하는 법</th><th>확인</th></tr></thead>
+  <thead><tr><th>누를 것</th><th>뜻</th></tr></thead>
   <tbody>
-    <tr><td>1. 받기</td><td>왼쪽 소스 제어(Ctrl+Shift+G) -&gt; 위쪽 ... -&gt; Pull. 상대가 올린 것을 먼저 받아야 충돌이 적습니다</td><td>상태 표시줄 main 옆 숫자가 없음</td></tr>
-    <tr><td>2. 고치기</td><td>파일을 고치고 Ctrl+S</td><td>소스 제어에 바뀐 파일 수가 뜸</td></tr>
-    <tr><td>3. 띄워 보기</td><td>상태 표시줄 Go Live -&gt; 브라우저 <code>http://127.0.0.1:5500/</code>. 저장하면 자동 새로고침. 끌 때는 Port : 5500 클릭</td><td>화면이 뜨고 브라우저 F12 Console 에 빨간 오류 없음</td></tr>
-    <tr><td>4. 시험</td><td>터미널에서 <code>npm test</code></td><td>마지막 줄 <code>fail 0</code></td></tr>
-    <tr><td>5. 커밋</td><td>소스 제어에서 바뀐 파일을 눌러 전, 후 비교 -&gt; 메시지 칸에 무엇을 왜 바꿨는지(한국어 가능) -&gt; Commit. "스테이징된 변경 없음" 을 물으면 Yes</td><td>바뀐 파일 목록이 비고 Sync Changes 버튼이 뜸</td></tr>
-    <tr><td>6. 올리기</td><td>Sync Changes(변경 내용 동기화). 받기와 올리기를 같이 합니다. 처음 한 번은 GitHub 로그인 창이 뜰 수 있음</td><td>버튼의 숫자가 사라짐</td></tr>
-    <tr><td>7. 반영 확인</td><td>1~2분 뒤 사이트에서 Ctrl+F5. 저장소 Actions 탭의 pages build and deployment</td><td>Actions 가 초록 체크, 사이트에 바뀐 내용</td></tr>
+    <tr><td>현재 변경 사항 수락</td><td>내 것 (HEAD) 만 남김</td></tr>
+    <tr><td>수신 변경 사항 수락</td><td>상대가 올린 것만 남김</td></tr>
+    <tr><td>두 변경 사항 모두 수락</td><td>둘 다 남김 (그 뒤 손으로 정리)</td></tr>
+    <tr><td>변경 사항 비교</td><td>둘을 나란히 비교</td></tr>
   </tbody>
 </table>
-<div class="box">index.html 을 더블클릭해서 열면 빈 화면입니다(ES 모듈이라 웹 서버가 필요). 꼭 Go Live 로 엽니다. Live Server 를 못 깔면 터미널에서 <code>python -m http.server 5500</code> 후 같은 주소로 엽니다.</div>
-</section>
+</div>
 
-<section class="long">
-<h2>6. 둘이 같이 고칠 때, 문제가 생길 때</h2>
+<div class="step">
+<p>고른 뒤 Ctrl+S -&gt; 파일 옆 <b>+</b> (변경 내용 스테이징) -&gt; 버튼이 <b>계속</b> 으로 바뀌면 누름 -&gt; <b>변경 내용 동기화</b> -&gt; 확인.</p>
+<div class="pair">
+  <figure><img src="guide-img/g18_conflict_side.png" alt="스테이징 +"><figcaption>파일 옆 + 로 스테이징</figcaption></figure>
+  <figure><img src="guide-img/g19_continue.png" alt="계속"><figcaption>병합 메시지가 자동으로 들어감</figcaption></figure>
+</div>
+<p>소스 제어 아래 <b>그래프</b> 에서 두 사람의 커밋이 합쳐진 것을 볼 수 있습니다.</p>
+<figure class="w45"><img src="guide-img/g21_graph.png" alt="그래프"></figure>
+</div>
+
+<section>
+<h2>6. 문제가 생길 때</h2>
 <table>
   <thead><tr><th>상황</th><th>할 일</th></tr></thead>
   <tbody>
-    <tr><td>같은 파일을 고치려 할 때</td><td>먼저 말로 알리고, 시작 전에 꼭 Pull</td></tr>
-    <tr><td>올리기가 거절됨 (rejected)</td><td>상대가 먼저 올린 것. Pull 한 뒤 다시 Sync Changes</td></tr>
-    <tr><td>충돌 (Merge conflict)</td><td>파일에 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> 표시가 생김 -&gt; 그 위의 Accept Current(내 것), Accept Incoming(상대 것), Accept Both(둘 다) 중 하나, 또는 Resolve in Merge Editor -&gt; 저장 -&gt; 소스 제어에서 + (Stage) -&gt; Commit -&gt; Sync Changes</td></tr>
-    <tr><td>커밋을 잘못 함 (아직 안 올림)</td><td>소스 제어 ... -&gt; Commit -&gt; Undo Last Commit. 고친 내용은 남고 커밋만 취소</td></tr>
-    <tr><td>잘못 올림</td><td>그 커밋을 되돌리는 커밋을 새로 올림: 터미널 <code>git revert 커밋번호</code> -&gt; Sync Changes. 강제 올리기(force push)는 하지 않음</td></tr>
+    <tr><td>커밋을 잘못 함 (아직 안 올림)</td><td>소스 제어 ... -&gt; 커밋 -&gt; <b>마지막 커밋 실행 취소</b>. 고친 내용은 남고 커밋만 취소</td></tr>
+    <tr><td>잘못 올림</td><td>그 커밋을 되돌리는 커밋을 새로 올림: 터미널 <code>git revert 커밋번호</code> -&gt; 변경 내용 동기화. 강제 올리기(force push)는 하지 않음</td></tr>
+    <tr><td>동기화가 Git 오류로 멈춤</td><td>1-5 의 <code>git config --global pull.rebase false</code> 를 했는지 확인하고 다시 동기화</td></tr>
     <tr><td>403, Permission denied</td><td>초대를 아직 수락하지 않았거나 다른 GitHub 계정으로 로그인됨. 왼쪽 아래 계정 아이콘에서 확인</td></tr>
-    <tr><td>사이트가 안 바뀜</td><td>Actions 탭이 끝났는지 보고 Ctrl+F5. GitHub Pages 는 최대 10분 캐시가 있음</td></tr>
+    <tr><td>사이트가 안 바뀜</td><td>Actions 탭이 끝났는지 보고 Ctrl+F5</td></tr>
   </tbody>
 </table>
 </section>

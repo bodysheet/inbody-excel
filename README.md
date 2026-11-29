@@ -53,4 +53,4 @@ npm test    # node --test, lib.js 계산 시험
 ## 공동 개발자
 
 - GitHub 저장소 Settings -> Collaborators -> Add people 에 상대 GitHub 아이디를 넣어 초대한다. 초대를 수락해야 push 할 수 있다
-- VS Code 로 받아 고치고 올리는 방법은 `guide.pdf`(사이트 오른쪽 위 "개발 가이드(PDF)"). 원본은 `guide.html`, 고치면 브라우저 Ctrl+P -> PDF로 저장 으로 guide.pdf 를 덮어쓴다(원격 개발 PC 는 `tools/guide-pdf.cjs`)
+- VS Code 로 받아 고치고 올리는 방법은 `guide.pdf`(사이트 오른쪽 위 "개발 가이드(PDF)"). VS Code 1.148 한국어 화면에서 직접 해 보고 찍은 그림(`guide-img/`)이 들어 있다. 원본은 `guide.html`, 고치면 브라우저 Ctrl+P -> PDF로 저장 으로 guide.pdf 를 덮어쓴다(원격 개발 PC 는 `tools/guide-pdf.cjs`)

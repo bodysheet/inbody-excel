@@ -6,3 +6,6 @@ samples/
 *.png
 *.webp
 *.heic
+
+# 가이드 그림은 올림
+!guide-img/*.png

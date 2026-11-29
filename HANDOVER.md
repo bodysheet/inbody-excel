@@ -2,10 +2,19 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-29 저녁 가이드를 실제 VS Code 화면으로
+
+- 사용자 요청: VS Code 실제 화면 스크린샷 넣은 PDF, 공동 개발자는 VS Code 가 이미 있으니 GitHub 연동부터
+- 원격 PC 에 리눅스 VS Code 1.148 압축판(~/work/tools/vscode, 1.1GB, C: 여유 적음) + Xvfb + Playwright 로 실제 조작해 찍음. 다시 찍는 스크립트 ~/work/tools/vscode/shoot (README.txt)
+- 해 보고 고친 것: 한국어 판에서 Git: Clone = "Git: 클론"(바로 위 "Git: 복제(재귀)" 아님), 연 폴더는 제한 모드 -> 띠의 관리 -> 신뢰, 풀 = "풀", 충돌 해결 뒤 버튼은 "계속"
+- `git config --global pull.rebase false` 없으면 둘이 고친 뒤 동기화가 divergent branches 오류로 멈춤 -> 가이드 1-5 에 넣음
+- Live Server 는 끼워 넣는 스크립트가 CSP 에 막힘 -> `npm start`(tools/serve.js, 127.0.0.1:8000) 로 바꿈
+- 화면을 찍지 못한 것: GitHub 로그인 뒤 저장소 목록, Windows 폴더 선택 창, 처음 올릴 때 로그인 창(Git Credential Manager)
+
 ## 2026-11-29 오후 공개, 가이드
 
 - 사용자 결정: 저장소 공개 + GitHub Pages(https://goormigrm.github.io/inbody-excel/). Cloudflare 안 씀
-- 공동 개발자는 AI 없이 VS Code 로 작업 -> guide.html, guide.pdf(4쪽, 사이트 머리 오른쪽에서 받음). PDF 는 tools/guide-pdf.cjs(WSL 에서 /mnt/c/Windows/Fonts 맑은 고딕)
+- 공동 개발자는 AI 없이 VS Code 로 작업 -> guide.html, guide.pdf(사이트 머리 오른쪽에서 받음). PDF 는 tools/guide-pdf.cjs(WSL 에서 /mnt/c/Windows/Fonts 맑은 고딕)
 - 기다리는 것(사용자가 알려 줌): 변화 계산 방식, 걸음수 입력 형태, 공동 개발자 GitHub 아이디(받으면 `gh api -X PUT repos/goormigrm/inbody-excel/collaborators/<아이디> -f permission=push`)
 
 ## 2026-11-29 시작
