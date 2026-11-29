@@ -98,6 +98,8 @@ test('설문 만들기 코드 -> 제출 페이지 주소 (FormApp 은 흉내)', 
     flush: () => sheets.push({}) };
   new Function('FormApp', 'SpreadsheetApp', 'console', code + '\nmakeForm();')(FormApp, SpreadsheetApp, { log: s => log.push(s) });
   assert.equal(items.length, 7);
+  // 3번 줄 주소를 잘못 고치면 설문을 만들기 전에 멈춤
+  assert.throws(() => new Function('FormApp', 'SpreadsheetApp', 'console', formScript('https://bodysheet.github.io/inbody-excel/submit.html로') + '\nmakeForm();')(), /SUBMIT_PAGE/);
   assert.deepEqual(items.slice(2, 5).map(i => i.v), ['NUM', 'NUM', 'NUM']);
   assert.equal(sheets.length, 1);
   const link = /https:\/\/example\.github\.io\S+/.exec(log[0])[0];

@@ -11,6 +11,7 @@ const KEEP = '분기 결과 정리 후 삭제'; // 보유 기간: 필요하면 �
 const P = ${P};
 
 function makeForm() {
+  if (!/^https?:[/][/][^ ]+[/]submit[.]html$/.test(SUBMIT_PAGE)) throw new Error('3번 줄 SUBMIT_PAGE 는 submit.html 로 끝나야 합니다. 인바디 엑셀 페이지에서 코드를 다시 복사해 붙여 넣으세요');
   const form = FormApp.create('인바디 결과 제출');
   form.setDescription('인바디 측정 결과를 분기별로 모아 변화를 집계합니다.\\n' +
     '제출 페이지에서 결과지를 찍으면 값이 채워진 채로 이 설문이 열립니다. 아래 두 동의에 체크하고 제출하세요.\\n' +
