@@ -2,6 +2,12 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-29 오후 공개, 가이드
+
+- 사용자 결정: 저장소 공개 + GitHub Pages(https://goormigrm.github.io/inbody-excel/). Cloudflare 안 씀
+- 공동 개발자는 AI 없이 VS Code 로 작업 -> guide.html, guide.pdf(4쪽, 사이트 머리 오른쪽에서 받음). PDF 는 tools/guide-pdf.cjs(WSL 에서 /mnt/c/Windows/Fonts 맑은 고딕)
+- 기다리는 것(사용자가 알려 줌): 변화 계산 방식, 걸음수 입력 형태, 공동 개발자 GitHub 아이디(받으면 `gh api -X PUT repos/goormigrm/inbody-excel/collaborators/<아이디> -f permission=push`)
+
 ## 2026-11-29 시작
 
 한 일
@@ -14,7 +20,6 @@
 정할 것
 - 변화 계산: 2분기 표는 비율(감소율 %), 3분기 표는 차이. 지금은 3분기 방식(`RATE = false`), 머리글은 단위를 맞춰 `체지방률 감소(%p)`, `골격근량 변화량(kg)` 로 씀
 - 걸음수: 운동인증을 무엇으로 받는지(걸음수 화면 캡처, 날짜 목록 등) 확인되면 `parseSteps` 와 걸음수 탭을 바꿈
-- 배포: Cloudflare Pages 연결(사용자 Cloudflare 계정 필요), 공동 개발자 GitHub 아이디 받아 Collaborator 초대
 
 주의
 - 결과지 사진에 회원번호(전화번호)가 있다. 사진, 엑셀은 저장소에 올리지 않는다

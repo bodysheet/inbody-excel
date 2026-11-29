@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>인바디 엑셀 개발 가이드</title>
+<!-- 고친 뒤 크롬, 엣지에서 열고 Ctrl+P -> 대상 "PDF로 저장" -> guide.pdf 로 덮어쓴다 -->
+<style>
+  @page { size: A4; margin: 15mm 15mm 16mm; }
+  :root { --blue: #0055a6; --line: #c9d3e0; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 800px; padding: 16px; font: 10.5pt/1.6 "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; color: #1b1f24; word-break: keep-all; overflow-wrap: anywhere; }
+  @media print { body { padding: 0; max-width: none; } }
+  h1 { font-size: 20pt; margin: 0 0 4px; color: var(--blue); }
+  .sub { color: #556; margin: 0 0 14px; }
+  h2 { font-size: 13pt; margin: 20px 0 8px; padding: 3px 0 3px 10px; border-left: 5px solid var(--blue); break-after: avoid; }
+  section { break-inside: avoid; }
+  section.long { break-inside: auto; }
+  p { margin: 4px 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.8pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: var(--blue); color: #fff; font-weight: 600; padding: 5px 7px; text-align: left; border: 1px solid var(--blue); }
+  td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  code { font-family: Consolas, "D2Coding", monospace; background: #eef2f7; padding: 0 4px; border-radius: 3px; font-size: 9.5pt; white-space: nowrap; }
+  pre { font-family: Consolas, "D2Coding", monospace; background: #1f2630; color: #e8eef5; padding: 8px 10px; border-radius: 5px; font-size: 9.3pt; margin: 6px 0 10px; white-space: pre-wrap; break-inside: avoid; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 8px 0 12px; }
+  .flow b { background: #e8f0fa; border: 1px solid #9dbbe0; border-radius: 6px; padding: 5px 6px; font-weight: 600; font-size: 9pt; text-align: center; }
+  .flow b small { display: block; font-weight: 400; color: #445; font-size: 8.6pt; }
+  .flow i { font-style: normal; color: var(--blue); font-weight: 700; }
+  .box { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 6px; padding: 7px 10px; margin: 8px 0; }
+  ul { margin: 4px 0 8px; padding-left: 20px; }
+</style>
+</head>
+<body>
+
+<h1>인바디 엑셀 개발 가이드</h1>
+<p class="sub">VS Code 와 GitHub 로 같이 고치고 올리는 방법 (2026-11-29)</p>
+
+<table>
+  <thead><tr><th>항목</th><th>주소</th></tr></thead>
+  <tbody>
+    <tr><td>사이트</td><td><code>https://goormigrm.github.io/inbody-excel/</code></td></tr>
+    <tr><td>저장소</td><td><code>https://github.com/goormigrm/inbody-excel</code> (공개, main 브랜치 하나)</td></tr>
+  </tbody>
+</table>
+
+<section>
+<h2>큰 그림</h2>
+<p>빌드가 없는 정적 웹페이지입니다. main 에 올리면(push) 1~2분 뒤 사이트에 그대로 반영됩니다. 매번 아래 순서로 일합니다.</p>
+<div class="flow">
+  <b>1. 받기<small>Pull</small></b><i>-&gt;</i>
+  <b>2. 고치기<small>VS Code</small></b><i>-&gt;</i>
+  <b>3. 띄워 보기<small>Go Live</small></b><i>-&gt;</i>
+  <b>4. 시험<small>npm test</small></b><i>-&gt;</i>
+  <b>5. 커밋<small>Commit</small></b><i>-&gt;</i>
+  <b>6. 올리기<small>Sync Changes</small></b><i>-&gt;</i>
+  <b>7. 사이트 반영<small>1~2분 뒤</small></b>
+</div>
+</section>
+
+<section>
+<h2>1. 준비 (한 번만)</h2>
+<table>
+  <thead><tr><th>할 일</th><th>하는 법</th><th>확인</th></tr></thead>
+  <tbody>
+    <tr><td>초대 수락</td><td>저장소 주인에게 GitHub 아이디를 알려 주면 초대 메일이 옵니다. 메일의 링크나 <code>github.com/goormigrm/inbody-excel/invitations</code> 에서 Accept</td><td>저장소 화면에 Settings 대신 내 권한(Write)이 보임. 수락 전에는 올리기가 403 으로 거절됨</td></tr>
+    <tr><td>Git 설치</td><td><code>git-scm.com</code> 에서 Git for Windows 를 받아 기본값으로 설치</td><td>VS Code 터미널에서 <code>git --version</code></td></tr>
+    <tr><td>VS Code 설치</td><td><code>code.visualstudio.com</code></td><td></td></tr>
+    <tr><td>Node.js 설치</td><td><code>nodejs.org</code> 의 LTS. 시험(npm test)에만 씁니다. <code>npm install</code> 은 필요 없음</td><td><code>node -v</code> 가 v20 이상</td></tr>
+    <tr><td>Live Server 확장</td><td>VS Code 확장(Ctrl+Shift+X)에서 <code>Live Server</code> (Ritwick Dey) 설치</td><td>오른쪽 아래 상태 표시줄에 Go Live</td></tr>
+    <tr><td>Git 이름, 메일</td><td>VS Code 터미널(Ctrl+`)에서 아래 두 줄. 메일을 감추려면 GitHub Settings -&gt; Emails 의 noreply 주소</td><td><code>git config --global --list</code></td></tr>
+  </tbody>
+</table>
+<pre>git config --global user.name  "내 GitHub 아이디"
+git config --global user.email "GitHub 에 등록한 메일"</pre>
+</section>
+
+<section>
+<h2>2. 저장소 받기 (Clone, 한 번만)</h2>
+<table>
+  <thead><tr><th>순서</th><th>누를 것</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Ctrl+Shift+P -&gt; <code>Git: Clone</code> (한글 화면은 <code>Git: 복제</code>)</td></tr>
+    <tr><td>2</td><td>Clone from GitHub -&gt; GitHub 로그인 허용(Allow) -&gt; 브라우저에서 Authorize</td></tr>
+    <tr><td>3</td><td>목록에서 <code>goormigrm/inbody-excel</code> 선택 -&gt; 받을 폴더 선택 -&gt; Open</td></tr>
+  </tbody>
+</table>
+<p>터미널로 받아도 됩니다: <code>git clone https://github.com/goormigrm/inbody-excel.git</code> 후 VS Code 에서 File -&gt; Open Folder.</p>
+</section>
+
+<section>
+<h2>3. 파일 구조</h2>
+<table>
+  <thead><tr><th>파일</th><th>내용</th></tr></thead>
+  <tbody>
+    <tr><td>index.html</td><td>화면 모양 (HTML, CSS), 보안 설정(CSP)</td></tr>
+    <tr><td>app.js</td><td>화면 동작: 사진 받기, QR 읽기, 사진 표, 사람 표, 엑셀 만들기, 걸음수 탭</td></tr>
+    <tr><td>lib.js</td><td>계산만: QR 글자 해석(parseIBData), 사람별 기준/최근 묶기(people), 변화 계산(change), 분기 제목, 걸음수 집계(parseSteps)</td></tr>
+    <tr><td>lib.test.js</td><td>lib.js 시험 (npm test)</td></tr>
+    <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR). 고치지 않음</td></tr>
+    <tr><td>guide.html, guide.pdf</td><td>이 가이드 (사이트 오른쪽 위에서 받음)</td></tr>
+    <tr><td>README.md, HANDOVER.md</td><td>설명, 이어 가기 기록(날짜별, 맨 위가 최신)</td></tr>
+  </tbody>
+</table>
+<p>동작 흐름: 사진 -&gt; <code>readQR</code>(app.js) -&gt; <code>parseIBData</code>(lib.js) -&gt; 사진 표 -&gt; <code>people</code>(lib.js) -&gt; 사람 표 -&gt; 엑셀 받기(ExcelJS)</p>
+</section>
+
+<section>
+<h2>4. 자주 고칠 곳</h2>
+<table>
+  <thead><tr><th>바꿀 것</th><th>위치</th></tr></thead>
+  <tbody>
+    <tr><td>변화 계산 방식</td><td>lib.js 맨 위 <code>RATE</code> (true = 비율 %, false = 차이). 엑셀 수식은 app.js 엑셀 부분</td></tr>
+    <tr><td>엑셀 머리글</td><td>app.js <code>HEAD</code></td></tr>
+    <tr><td>엑셀 색, 칸 폭, 수식</td><td>app.js <code>// ---- 엑셀</code> 아래</td></tr>
+    <tr><td>걸음수 입력 형식</td><td>lib.js <code>parseSteps</code>, app.js <code>// ---- 걸음수</code> 아래</td></tr>
+    <tr><td>화면 글자, 모양</td><td>index.html</td></tr>
+    <tr><td>다른 인바디 기종</td><td>lib.js <code>parseIBData</code> (지금은 InBody 270 만)</td></tr>
+  </tbody>
+</table>
+<p>lib.js 를 고치면 lib.test.js 의 기대값도 같이 고칩니다.</p>
+</section>
+
+<section class="long">
+<h2>5. 매번 하는 순서</h2>
+<table>
+  <thead><tr><th>단계</th><th>하는 법</th><th>확인</th></tr></thead>
+  <tbody>
+    <tr><td>1. 받기</td><td>왼쪽 소스 제어(Ctrl+Shift+G) -&gt; 위쪽 ... -&gt; Pull. 상대가 올린 것을 먼저 받아야 충돌이 적습니다</td><td>상태 표시줄 main 옆 숫자가 없음</td></tr>
+    <tr><td>2. 고치기</td><td>파일을 고치고 Ctrl+S</td><td>소스 제어에 바뀐 파일 수가 뜸</td></tr>
+    <tr><td>3. 띄워 보기</td><td>상태 표시줄 Go Live -&gt; 브라우저 <code>http://127.0.0.1:5500/</code>. 저장하면 자동 새로고침. 끌 때는 Port : 5500 클릭</td><td>화면이 뜨고 브라우저 F12 Console 에 빨간 오류 없음</td></tr>
+    <tr><td>4. 시험</td><td>터미널에서 <code>npm test</code></td><td>마지막 줄 <code>fail 0</code></td></tr>
+    <tr><td>5. 커밋</td><td>소스 제어에서 바뀐 파일을 눌러 전, 후 비교 -&gt; 메시지 칸에 무엇을 왜 바꿨는지(한국어 가능) -&gt; Commit. "스테이징된 변경 없음" 을 물으면 Yes</td><td>바뀐 파일 목록이 비고 Sync Changes 버튼이 뜸</td></tr>
+    <tr><td>6. 올리기</td><td>Sync Changes(변경 내용 동기화). 받기와 올리기를 같이 합니다. 처음 한 번은 GitHub 로그인 창이 뜰 수 있음</td><td>버튼의 숫자가 사라짐</td></tr>
+    <tr><td>7. 반영 확인</td><td>1~2분 뒤 사이트에서 Ctrl+F5. 저장소 Actions 탭의 pages build and deployment</td><td>Actions 가 초록 체크, 사이트에 바뀐 내용</td></tr>
+  </tbody>
+</table>
+<div class="box">index.html 을 더블클릭해서 열면 빈 화면입니다(ES 모듈이라 웹 서버가 필요). 꼭 Go Live 로 엽니다. Live Server 를 못 깔면 터미널에서 <code>python -m http.server 5500</code> 후 같은 주소로 엽니다.</div>
+</section>
+
+<section class="long">
+<h2>6. 둘이 같이 고칠 때, 문제가 생길 때</h2>
+<table>
+  <thead><tr><th>상황</th><th>할 일</th></tr></thead>
+  <tbody>
+    <tr><td>같은 파일을 고치려 할 때</td><td>먼저 말로 알리고, 시작 전에 꼭 Pull</td></tr>
+    <tr><td>올리기가 거절됨 (rejected)</td><td>상대가 먼저 올린 것. Pull 한 뒤 다시 Sync Changes</td></tr>
+    <tr><td>충돌 (Merge conflict)</td><td>파일에 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> 표시가 생김 -&gt; 그 위의 Accept Current(내 것), Accept Incoming(상대 것), Accept Both(둘 다) 중 하나, 또는 Resolve in Merge Editor -&gt; 저장 -&gt; 소스 제어에서 + (Stage) -&gt; Commit -&gt; Sync Changes</td></tr>
+    <tr><td>커밋을 잘못 함 (아직 안 올림)</td><td>소스 제어 ... -&gt; Commit -&gt; Undo Last Commit. 고친 내용은 남고 커밋만 취소</td></tr>
+    <tr><td>잘못 올림</td><td>그 커밋을 되돌리는 커밋을 새로 올림: 터미널 <code>git revert 커밋번호</code> -&gt; Sync Changes. 강제 올리기(force push)는 하지 않음</td></tr>
+    <tr><td>403, Permission denied</td><td>초대를 아직 수락하지 않았거나 다른 GitHub 계정으로 로그인됨. 왼쪽 아래 계정 아이콘에서 확인</td></tr>
+    <tr><td>사이트가 안 바뀜</td><td>Actions 탭이 끝났는지 보고 Ctrl+F5. GitHub Pages 는 최대 10분 캐시가 있음</td></tr>
+  </tbody>
+</table>
+</section>
+
+<section>
+<h2>7. 지킬 것</h2>
+<ul>
+  <li>저장소가 공개입니다. 인바디 결과지 사진, 받은 엑셀은 올리지 않습니다(회원번호가 전화번호). <code>.gitignore</code> 가 jpg, png, webp, heic, xlsx 를 막고 있으니 이름을 바꿔 올리지 않게 합니다</li>
+  <li>사진과 값은 브라우저 안에서만 처리합니다. 외부 서버로 보내는 코드를 넣지 않습니다(index.html 의 CSP <code>connect-src 'none'</code> 이 막음)</li>
+  <li>라이브러리는 CDN 주소가 아니라 vendor/ 에 파일로 넣고 index.html 에 script 로 붙입니다(CDN 은 CSP 에 막힘)</li>
+  <li>main 에 바로 올리면 바로 배포됩니다. 올리기 전에 띄워 보기와 npm test 를 합니다</li>
+  <li>이 가이드를 고치면 guide.html 을 크롬, 엣지로 열고 Ctrl+P -&gt; 대상 PDF로 저장 -&gt; guide.pdf 로 덮어씁니다</li>
+</ul>
+</section>
+
+</body>
+</html>

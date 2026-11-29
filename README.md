@@ -44,16 +44,13 @@ python3 -m http.server 8000   # http://localhost:8000 (ES 모듈이라 파일 �
 npm test                      # node --test, lib.js 계산 시험
 ```
 
-## 배포 (저장소 비공개 유지)
+## 배포
 
-무료 GitHub 계정은 비공개 저장소로 GitHub Pages 를 못 쓴다. Cloudflare Pages 가 비공개 저장소를 무료로 배포한다.
+공개 저장소 + GitHub Pages. main 에 push 하면 1~2분 뒤 https://goormigrm.github.io/inbody-excel/ 에 반영된다(Actions 탭의 pages build and deployment). `.nojekyll` 로 Jekyll 변환은 끔.
 
-1. Cloudflare 대시보드 -> Workers & Pages -> Create -> Pages -> Connect to Git -> 이 저장소 선택
-2. Framework preset 없음, Build command 비움, Build output directory `/`
-3. 이후 main 에 push 하면 누가 push 하든 자동 배포된다. 주소는 `https://<프로젝트명>.pages.dev`
-
-주소는 아는 사람만 들어오지만 막혀 있지는 않다. 페이지에 데이터가 없어서(모두 각자 브라우저에서 처리) 주소가 새어도 볼 수 있는 것은 빈 화면뿐이다. 로그인으로 막고 싶으면 Cloudflare Zero Trust -> Access 에서 이 주소에 이메일 OTP 정책을 건다(50명까지 무료).
+페이지에 데이터가 없고(모두 각자 브라우저에서 처리) DB 도 없어서 공개해도 된다. 결과지 사진, 엑셀만 저장소에 올리지 않으면 된다.
 
 ## 공동 개발자
 
-GitHub 저장소 Settings -> Collaborators -> Add people 에 상대 GitHub 아이디를 넣어 초대한다. 초대 링크를 수락하면 clone, push 할 수 있다. 링크만으로는 push 권한이 생기지 않는다.
+- GitHub 저장소 Settings -> Collaborators -> Add people 에 상대 GitHub 아이디를 넣어 초대한다. 초대를 수락해야 push 할 수 있다
+- VS Code 로 받아 고치고 올리는 방법은 `guide.pdf`(사이트 오른쪽 위 "개발 가이드(PDF)"). 원본은 `guide.html`, 고치면 브라우저 Ctrl+P -> PDF로 저장 으로 guide.pdf 를 덮어쓴다(원격 개발 PC 는 `tools/guide-pdf.cjs`)
