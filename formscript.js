@@ -1,9 +1,9 @@
-import { FORM_KEYS } from './lib.js';
+import { FORM_KEYS, FORM_OPT } from './lib.js';
 
 // 담당자가 script.new 에 붙여 넣고 실행하면 구글 설문(질문 + 동의 2개 + 응답 시트)을 만들고
 // 사람들에게 보낼 제출 페이지 주소(설문 사전 입력 링크를 #f= 로 붙인 것)를 실행 로그에 찍는 Apps Script
 export function formScript(submitPage) {
-  const P = JSON.stringify(FORM_KEYS);
+  const P = JSON.stringify({ ...FORM_KEYS, ...FORM_OPT });
   return `// 인바디 결과 제출 설문 만들기 (인바디 엑셀 페이지에서 복사한 코드)
 // 위쪽 실행 버튼을 누르고 권한을 허용하면 내 구글 드라이브에 설문과 응답 시트가 생깁니다
 const SUBMIT_PAGE = ${JSON.stringify(submitPage)};
@@ -26,6 +26,7 @@ function makeForm() {
     .setHelpText('수집 항목: 이름, 측정일 / 목적: 분기별 인바디 변화 집계 / 보유 기간: ' + KEEP);
   form.addCheckboxItem().setTitle('민감정보(건강정보) 처리 동의').setRequired(true).setChoiceValues(['동의합니다'])
     .setHelpText('처리 항목: 체지방률, 골격근량, 인바디점수 / 목적: 분기별 인바디 변화 집계 / 보유 기간: ' + KEEP);
+  items.how = form.addTextItem().setTitle('입력 방법').setHelpText('제출 페이지가 채우는 칸입니다. 고치지 마세요');
 
   // 사전 입력 링크: 각 칸에 자리 표시 글자를 넣어 두면 제출 페이지가 그 자리에 값을 넣는다
   let res = form.createResponse();
@@ -41,7 +42,11 @@ function makeForm() {
   SpreadsheetApp.flush();
   if (ss.getSheets().length > 1) ss.deleteSheet(blank); // 빈 시트를 지워 CSV 다운로드가 응답 시트가 되게
 
-  console.log('1. 사람들에게 보낼 제출 페이지 주소:\\n' + SUBMIT_PAGE + '#f=' + encodeURIComponent(prefill));
+  // 짧은 주소: 설문 번호와 칸 번호만 (제출 페이지가 사전 입력 링크를 다시 만든다)
+  const id = /[/]forms[/]d[/]e[/]([^/]+)[/]/.exec(prefill)[1], ent = {};
+  prefill.replace(/entry[.]([0-9]+)=([^&]*)/g, (m, e, v) => { ent[decodeURIComponent(v.replace(/[+]/g, ' '))] = e; });
+  const spec = [id].concat(['name', 'date', 'pbf', 'smm', 'score', 'how'].map(k => ent[P[k]]));
+  console.log('1. 사람들에게 보낼 제출 페이지 주소:\\n' + SUBMIT_PAGE + '#' + spec.join('.'));
   console.log('2. 설문 고치기: ' + form.getEditUrl());
   console.log('3. 응답 시트 (파일 > 다운로드 > CSV 로 받아 인바디 엑셀 페이지에 놓기): ' + ss.getUrl());
 }

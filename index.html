@@ -16,6 +16,7 @@
   header h1 { margin: 0; font-size: 18px; }
   nav button { background: none; border: 0; color: #cfe0f5; font: inherit; padding: 6px 10px; cursor: pointer; border-radius: 6px; }
   .guide { margin-left: auto; color: #fff; font-size: 13px; }
+  .guide2 { color: #cfe0f5; font-size: 13px; }
   .save { font: inherit; font-size: 13px; color: #fff; background: none; border: 1px solid #ffffff99; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   nav button.on { background: #fff; color: var(--blue); font-weight: 600; }
   main { max-width: 1440px; margin: 0 auto; padding: 16px; }
@@ -49,7 +50,8 @@
 <header>
   <h1>인바디 엑셀</h1>
   <nav><button data-tab="inbody" class="on">인바디</button><button data-tab="steps">걸음수</button></nav>
-  <a class="guide" href="guide.pdf" download="인바디엑셀_개발가이드.pdf">개발 가이드(PDF)</a>
+  <a class="guide" href="manager.pdf" download="인바디엑셀_담당자안내.pdf">담당자 안내(PDF)</a>
+  <a class="guide2" href="guide.pdf" download="인바디엑셀_개발가이드.pdf">개발 가이드(PDF)</a>
   <button class="save" id="save" title="표의 값과 제목, 걸음수를 JSON 파일로 저장. 나중에 그 파일을 끌어 놓으면 이어서 합니다">작업 저장</button>
 </header>
 <main>
@@ -61,6 +63,7 @@
       작업 저장 파일과 설문 응답 CSV 에는 이름과 측정값이 들어 있으니 아무에게나 보내지 않습니다.</p>
     <details class="form">
       <summary>각자 휴대폰으로 제출받기 (구글 설문, 처음 한 번 만들기)</summary>
+      <p>사이트에 등록된 설문이 있으면 아래를 할 필요 없이 <a href="submit.html">제출 페이지</a> 주소만 보내면 됩니다. 설문을 새로 만들 때만:</p>
       <ol>
         <li><button class="main" id="copyForm">설문 만들기 코드 복사</button></li>
         <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a> 를 열고(구글 로그인) 있던 글자를 모두 지운 뒤 붙여 넣고 <b>저장(Ctrl+S)</b>. 저장해야 실행 버튼이 켜지고 함수 칸에 makeForm 이 보입니다</li>

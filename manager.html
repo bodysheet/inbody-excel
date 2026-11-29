@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>인바디 엑셀 담당자 안내</title>
+<!-- 고친 뒤 크롬, 엣지에서 열고 Ctrl+P -> 대상 "PDF로 저장" -> manager.pdf 로 덮어쓴다 (그림은 manager-img/, 다시 찍기는 원격 PC ~/work/tools/inbody-e2e/manager_shots.cjs) -->
+<style>
+  @page { size: A4; margin: 14mm 14mm 15mm; }
+  :root { --blue: #0055a6; --line: #c9d3e0; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 820px; padding: 16px; font: 10.3pt/1.6 "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; color: #1b1f24; word-break: keep-all; overflow-wrap: anywhere; }
+  @media print { body { padding: 0; max-width: none; } }
+  h1 { font-size: 20pt; margin: 0 0 4px; color: var(--blue); }
+  .sub { color: #556; margin: 0 0 12px; }
+  h2 { font-size: 13pt; margin: 18px 0 8px; padding: 3px 0 3px 10px; border-left: 5px solid var(--blue); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; color: var(--blue); break-after: avoid; }
+  section { break-inside: avoid; }
+  .new { break-before: page; }
+  p { margin: 4px 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.6pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { white-space: nowrap; background: var(--blue); color: #fff; font-weight: 600; padding: 5px 7px; text-align: left; border: 1px solid var(--blue); }
+  td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  code { font-family: Consolas, "D2Coding", monospace; background: #eef2f7; padding: 0 4px; border-radius: 3px; font-size: 9.3pt; white-space: nowrap; }
+  pre { font-family: Consolas, "D2Coding", monospace; background: #1f2630; color: #e8eef5; padding: 8px 10px; border-radius: 5px; font-size: 9.2pt; margin: 6px 0 8px; white-space: pre-wrap; break-inside: avoid; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 8px 0 10px; }
+  .flow b { background: #e8f0fa; border: 1px solid #9dbbe0; border-radius: 6px; padding: 5px 6px; font-weight: 600; font-size: 9pt; text-align: center; }
+  .flow b small { display: block; font-weight: 400; color: #445; font-size: 8.4pt; }
+  .flow i { font-style: normal; color: var(--blue); font-weight: 700; }
+  .box { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 6px; padding: 7px 10px; margin: 8px 0; break-inside: avoid; }
+  ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  figure { margin: 6px 0 12px; break-inside: avoid; }
+  figure img { display: block; max-width: 100%; border: 1px solid #9aa6b5; border-radius: 4px; }
+  figcaption { font-size: 8.8pt; color: #556; margin-top: 3px; }
+  .w100 img { width: 100%; } .w80 img { width: 80%; } .w65 img { width: 65%; } .w55 img { width: 55%; } .w45 img { width: 45%; } .w38 img { width: 38%; }
+  .pair { display: flex; gap: 12px; align-items: flex-start; break-inside: avoid; }
+  .pair figure { flex: 1; }
+  .pair figure img { width: 100%; }
+  .pair.three figure { flex: 1 1 0; }
+  .step { break-inside: avoid; }
+</style>
+
+</head>
+<body>
+
+<h1>인바디 엑셀 담당자 안내</h1>
+<p class="sub">참가자에게 제출받고 분기 엑셀을 만드는 순서 (2026-11-30). 그림은 가짜 자료로 실제 페이지를 띄워 찍은 것입니다.</p>
+
+<table>
+  <thead><tr><th>주소</th><th>쓰는 사람</th><th>용도</th></tr></thead>
+  <tbody>
+    <tr><td><code>https://bodysheet.github.io/inbody-excel/submit.html</code></td><td>참가자</td><td>결과지를 찍어 설문으로 제출</td></tr>
+    <tr><td><code>https://bodysheet.github.io/inbody-excel/</code></td><td>담당자</td><td>응답을 모아 분기 엑셀 만들기</td></tr>
+  </tbody>
+</table>
+
+<section>
+<h2>큰 그림</h2>
+<div class="flow">
+  <b>1. 공지<small>제출 주소 보내기</small></b><i>-&gt;</i>
+  <b>2. 각자 제출<small>휴대폰으로 찍기</small></b><i>-&gt;</i>
+  <b>3. 응답 받기<small>시트에서 CSV</small></b><i>-&gt;</i>
+  <b>4. 엑셀 만들기<small>페이지에 놓기</small></b><i>-&gt;</i>
+  <b>5. 확인, 받기<small>주황 줄, 이름</small></b>
+</div>
+<p>분기 시작과 끝에 한 번씩 재면, 사람마다 가장 이른 측정이 기준, 가장 늦은 측정이 최근이 됩니다.</p>
+</section>
+
+<section>
+<h2>1. 참가자에게 공지</h2>
+<p>아래 글을 카톡이나 메일로 보냅니다. 제출 기간은 채워 넣습니다.</p>
+<pre>[인바디 결과 제출 안내]
+인바디를 잰 뒤 아래 주소를 휴대폰으로 열어 결과지를 찍어 주세요.
+https://bodysheet.github.io/inbody-excel/submit.html
+
+1. 결과지 사진 찍기 (오른쪽 QR 이 보이게)
+2. 이름 넣고 '설문으로 보내기'
+3. 설문에서 동의 2개 체크 후 제출
+
+- 사진과 전화번호는 휴대폰 밖으로 나가지 않습니다
+- 사진이 안 되면 페이지 아래 '직접 입력해서 제출' 로 내면 됩니다
+- 제출 기간: ______ (분기 시작 측정, 끝 측정 모두)</pre>
+</section>
+
+<h2>2. 참가자 화면</h2>
+<div class="pair three">
+  <figure><img src="manager-img/m07_submit.png" alt="처음 화면"><figcaption>처음 화면</figcaption></figure>
+  <figure><img src="manager-img/m08_submit_ok.png" alt="값을 읽은 화면"><figcaption>QR 을 읽으면 값이 보이고, 이름을 넣고 보내기</figcaption></figure>
+  <figure><img src="manager-img/m09_submit_fail.png" alt="3번 실패"><figcaption>3번 못 읽으면 직접 입력 버튼이 커짐</figcaption></figure>
+</div>
+<p>보내기를 누르면 값이 채워진 구글 설문이 열리고, 참가자는 동의 2개를 체크해 제출합니다. 직접 입력으로 낸 응답은 설문의 "입력 방법" 칸이 "직접 입력" 으로 남아 엑셀 만들 때 주황 줄로 보입니다.</p>
+
+<section>
+<h2>3. 응답 받기 (CSV)</h2>
+<table>
+  <thead><tr><th>순서</th><th>할 일</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>구글 드라이브에서 <b>인바디 결과 제출 (응답)</b> 시트를 엽니다 (설문의 응답 탭에서 "Sheets에서 보기" 로도 열림)</td></tr>
+    <tr><td>2</td><td>파일 -&gt; 다운로드 -&gt; <b>쉼표로 구분된 값(.csv)</b></td></tr>
+    <tr><td>3</td><td>받은 CSV 는 이름과 측정값이 들어 있으니 다른 사람에게 보내지 않습니다. 엑셀에서 열었다 저장해도 페이지가 읽습니다</td></tr>
+  </tbody>
+</table>
+</section>
+
+<h2>4. 엑셀 만들기</h2>
+<div class="step">
+<p><code>https://bodysheet.github.io/inbody-excel/</code> 를 열고 받은 CSV 를 맨 위 칸에 끌어 놓습니다(눌러서 골라도 됨). 결과지 사진, 저장해 둔 작업 파일(JSON)도 같은 곳에 놓으면 한 표로 모입니다.</p>
+<figure class="w80"><img src="manager-img/m02_drop.png" alt="놓는 곳"></figure>
+</div>
+<div class="step">
+<p>위 표(사진 표)는 한 줄이 한 번의 측정입니다. 모든 칸을 고칠 수 있습니다. 상태 칸을 봅니다.</p>
+<figure class="w100"><img src="manager-img/m03_photos.png" alt="사진 표"></figure>
+<table>
+  <thead><tr><th>상태</th><th>뜻, 할 일</th></tr></thead>
+  <tbody>
+    <tr><td>QR, 설문(QR)</td><td>결과지 QR 에서 읽은 값. 그대로 둡니다</td></tr>
+    <tr><td>직접 입력 (주황)</td><td>참가자가 손으로 친 값. 결과지와 맞는지 필요하면 확인</td></tr>
+    <tr><td>QR 못 읽음, 사진 못 엶 (주황)</td><td>사진을 눌러 크게 보고 값을 칸에 직접 넣거나, 이 줄을 x 로 뺍니다</td></tr>
+    <tr><td>값 확인 (주황)</td><td>QR 값끼리 맞지 않음. 결과지를 보고 고칩니다</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="step">
+<p>아래 표(사람 표)가 엑셀에 들어갈 모양입니다. 사람마다 이름으로 묶이므로, 한 사람이 두 줄로 나뉘었으면 위 표에서 이름을 똑같이 고칩니다. 띄어쓰기는 달라도 같은 사람으로 봅니다. 한 번만 잰 사람은 기준만 채워집니다.</p>
+<figure class="w100"><img src="manager-img/m05_people.png" alt="사람 표"></figure>
+<p>제목(예: 3분기(7월~9월))을 확인하고 <b>엑셀 받기</b>. 변화 칸은 수식이라 엑셀에서 고쳐도 됩니다.</p>
+</div>
+
+<section>
+<h2>5. 그 밖의 경우</h2>
+<table>
+  <thead><tr><th>경우</th><th>할 일</th></tr></thead>
+  <tbody>
+    <tr><td>결과지 사진을 따로 받음</td><td>사진(여러 장)을 페이지에 놓습니다. 사진 표에서 이름을 한 번 넣으면 같은 회원번호의 다른 사진에도 들어갑니다. 설문 응답과 이름으로 묶입니다</td></tr>
+    <tr><td>나눠서 하기</td><td>머리의 <b>작업 저장</b> -&gt; <code>인바디작업_날짜_시각.json</code>. 다음에 그 파일을 놓으면 이어서 합니다(사진은 빠지고 값만). 같은 파일, 사진, CSV 를 두 번 넣어도 겹치지 않습니다</td></tr>
+    <tr><td>같은 사람이 같은 측정을 두 번 냄</td><td>같은 측정일은 하나로 치고 나중 것을 씁니다</td></tr>
+    <tr><td>참가자가 주소가 안 열린다고 함</td><td>주소 끝까지 복사됐는지 확인. 카톡 안에서 안 되면 오른쪽 위 메뉴로 기본 브라우저에서 열기</td></tr>
+    <tr><td>설문을 새로 만들어야 함 (지웠거나 처음)</td><td>페이지의 "각자 휴대폰으로 제출받기" 를 펼쳐 순서대로: 코드 복사 -&gt; script.new 에 붙여 넣고 저장(Ctrl+S) -&gt; 실행 -&gt; 권한 허용. 실행 로그 1번이 새 제출 주소입니다. 이 주소를 공지에 쓰고, 개발자에게 보내면 짧은 기본 주소(submit.html)도 새 설문으로 바꿉니다</td></tr>
+  </tbody>
+</table>
+<figure class="w80"><img src="manager-img/m06_form.png" alt="설문 만들기 안내"></figure>
+</section>
+
+<section>
+<h2>6. 개인정보</h2>
+<ul>
+  <li>사진, 회원번호(전화번호)는 참가자 휴대폰과 담당자 브라우저 밖으로 나가지 않습니다. 사이트에는 서버, 데이터베이스가 없습니다</li>
+  <li>설문 응답(이름, 측정일, 체지방률, 골격근량, 인바디점수)은 담당자 구글 드라이브의 응답 시트에만 쌓입니다. 시트 공유는 담당자만으로 둡니다</li>
+  <li>동의 문구의 보유 기간에 맞춰 분기 정리가 끝나면 응답 시트의 행을 지웁니다. 받은 CSV, 작업 파일(JSON), 엑셀도 같은 기준으로 지웁니다</li>
+</ul>
+</section>
+
+</body>
+</html>

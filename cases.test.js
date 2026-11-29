@@ -161,8 +161,33 @@ test('설문 링크: 특수 글자 이름, 빈 값(직접 입력), https 만', (
 
 test('설문 만들기 코드: 주소 검사, 자리 표시 글자, 보유 기간 줄', () => {
   const code = formScript('https://bodysheet.github.io/inbody-excel/submit.html');
-  assert.match(code, /const P = \{"name":"이름","date":"측정일","pbf":"체지방률","smm":"골격근량","score":"인바디점수"\}/);
+  assert.match(code, /const P = \{"name":"이름","date":"측정일","pbf":"체지방률","smm":"골격근량","score":"인바디점수","how":"입력 방법"\}/);
   assert.match(code, /const KEEP = /);
   for (const bad of ['https://bodysheet.github.io/inbody-excel/submit.html로', 'submit.html', 'https://x/index.html'])
     assert.throws(() => new Function('FormApp', 'SpreadsheetApp', 'console', formScript(bad) + '\nmakeForm();')(), /SUBMIT_PAGE/, bad);
+});
+
+test('사람 묶기: 같은 측정일 두 번 제출은 하나로 (나중 것), 한 번뿐이면 기준만', () => {
+  const ps = L.people([
+    R({ name: '김', date: '2026-09-20 08:00', pbf: '22', smm: '30', score: '70' }),
+    R({ name: '김', date: '2026. 9. 20 오전 8:00:00', pbf: '22.5', smm: '30', score: '70' }), // 같은 측정을 고쳐서 다시 냄
+  ]);
+  assert.equal(ps[0].last, null);
+  assert.equal(ps[0].base.pbf, 22.5);
+});
+
+test('짧은 설문 표시 -> 사전 입력 링크', () => {
+  const id = '1FAIpQLSf6nenN90jEVHi5hAHG2Rn22b2ZfT96HDT0HpUnZSeCeqZQzA';
+  const t5 = L.formSpec(`${id}.1991326198.103372913.1604050995.596560532.138390771`);
+  assert.equal(L.formReady(t5), true);
+  assert.equal(new URL(L.formLink(t5, { name: '김', how: 'QR' })).searchParams.has('entry.0'), false); // 입력 방법 칸 없는 설문은 how 무시
+  const t6 = L.formSpec(`${id}.1.2.3.4.5.6`.replace(/\.(\d)/g, '.10$1'));
+  assert.equal(new URL(L.formLink(t6, { name: '김', date: '', pbf: '', smm: '', score: '', how: '직접 입력' })).searchParams.get('entry.106'), '직접 입력');
+  for (const bad of ['', 'abc', `${id}.1`, `${id}.1001.1002.1003.1004`, `${id}.1001.1002.1003.1004.x005`, `short.1001.1002.1003.1004.1005`, `${id}.1001.1002.1003.1004.1005.1006.1007`])
+    assert.equal(L.formSpec(bad), '', bad);
+});
+
+test('설문 응답: 입력 방법 칸이 있으면 직접 입력 행 표시', () => {
+  const r = L.formRows('타임스탬프,이름,측정일,체지방률,골격근량,인바디점수,입력 방법\n1,가,2026-11-04 07:49,15,30,80,QR\n2,나,2026-11-04,16,31,81,직접 입력\n3,다,2026-11-04,17,32,82,\n');
+  assert.deepEqual(r.map(x => [x.from, x.note]), [['설문(QR)', ''], ['', '직접 입력'], ['', '직접 입력']]);
 });

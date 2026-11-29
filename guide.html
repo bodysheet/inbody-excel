@@ -144,8 +144,10 @@ git config --global pull.rebase false</pre>
     <tr><td>lib.js</td><td>계산만: QR 글자 해석(parseIBData), 사람별 기준/최근 묶기(people), 변화 계산(change), 분기 제목, 걸음수 집계(parseSteps), 작업 파일(saveData, loadData), 설문 링크(formLink), 응답 CSV(formRows)</td></tr>
     <tr><td>qr.js</td><td>사진에서 QR 글자 읽기 (두 페이지가 같이 씀)</td></tr>
     <tr><td>submit.html, submit.js</td><td>각자 휴대폰으로 결과지를 찍어 값이 채워진 구글 설문을 여는 제출 페이지</td></tr>
+    <tr><td>config.js</td><td>기본 설문(주소에 # 이 없을 때 쓰는 설문의 짧은 표시). 설문을 새로 만들면 실행 로그 1번 주소의 # 뒤를 넣음</td></tr>
+    <tr><td>manager.html, manager-img/, manager.pdf</td><td>담당자 안내 (사이트 머리 오른쪽에서 받음)</td></tr>
     <tr><td>formscript.js</td><td>담당자가 script.new 에서 실행할 설문 만들기 코드(Apps Script)를 만들어 줌</td></tr>
-    <tr><td>lib.test.js, cases.test.js</td><td>lib.js 시험 (npm test, 26건: QR 여러 꼴, 2분기, 3분기 엑셀 숫자 재현, 날짜 꼴, CSV, 작업 파일, 설문 링크)</td></tr>
+    <tr><td>lib.test.js, cases.test.js</td><td>lib.js 시험 (npm test, 29건: QR 여러 꼴, 2분기, 3분기 엑셀 숫자 재현, 날짜 꼴, CSV, 작업 파일, 설문 링크)</td></tr>
     <tr><td>tools/serve.js</td><td>띄워 보기용 작은 서버 (npm start)</td></tr>
     <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR). 고치지 않음</td></tr>
     <tr><td>guide.html, guide-img/, guide.pdf</td><td>이 가이드 (사이트 오른쪽 위에서 받음)</td></tr>

@@ -1,7 +1,7 @@
 // node --test   (실제 결과지 QR 에서 회원번호, 기기번호, 키, 나이, 날짜만 가짜로 바꾼 글자)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, rowKey, formReady, formLink, parseCSV, formRows } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, rowKey, formReady, formLink, parseCSV, formRows, formSpec } from './lib.js';
 
 const QR = 'https://qrcode.inbody.com?IBData=270-00000000000001000000000!!!!!!!!!!!!!!!!!17500400M20260701080000013901160142048304000489012800920185051004330529069708250654088410720398107901111023601560840820-0005-0005!0000187500830080009005120841072905000000000000000000003254328202372497252728592882020521742209PASS00129004450115048103690769022000200150008511121001111221111100820270-2DM-0416!!!!0185023000000100020010700';
 
@@ -87,7 +87,7 @@ test('설문 만들기 코드 -> 제출 페이지 주소 (FormApp 은 흉내)', 
     addTextItem: item, addCheckboxItem: item, setDestination() {}, getEditUrl: () => 'EDIT',
     createResponse() {
       const r = { got: [], withItemResponse: x => (r.got.push(x), r),
-        toPrefilledUrl: () => 'https://docs.google.com/forms/d/e/ID/viewform?usp=pp_url&' + r.got.map(x => `entry.${items.indexOf(x.it)}=${encodeURIComponent(x.val)}`).join('&') };
+        toPrefilledUrl: () => 'https://docs.google.com/forms/d/e/FAKEFORMID1234567890abc/viewform?usp=pp_url&' + r.got.map(x => `entry.${1000 + items.indexOf(x.it)}=${encodeURIComponent(x.val)}`).join('&') };
       return r;
     },
   };
@@ -97,13 +97,14 @@ test('설문 만들기 코드 -> 제출 페이지 주소 (FormApp 은 흉내)', 
   const SpreadsheetApp = { create: () => ({ getSheets: () => sheets, getId: () => 'SS', getUrl: () => 'SSURL', deleteSheet: s => sheets.splice(sheets.indexOf(s), 1) }),
     flush: () => sheets.push({}) };
   new Function('FormApp', 'SpreadsheetApp', 'console', code + '\nmakeForm();')(FormApp, SpreadsheetApp, { log: s => log.push(s) });
-  assert.equal(items.length, 7);
+  assert.equal(items.length, 8); // 값 5 + 동의 2 + 입력 방법
   // 3번 줄 주소를 잘못 고치면 설문을 만들기 전에 멈춤
   assert.throws(() => new Function('FormApp', 'SpreadsheetApp', 'console', formScript('https://bodysheet.github.io/inbody-excel/submit.html로') + '\nmakeForm();')(), /SUBMIT_PAGE/);
   assert.deepEqual(items.slice(2, 5).map(i => i.v), ['NUM', 'NUM', 'NUM']);
   assert.equal(sheets.length, 1);
   const link = /https:\/\/example\.github\.io\S+/.exec(log[0])[0];
-  const template = decodeURIComponent(/#f=(.*)/.exec(link)[1]);
+  assert.match(link, /submit\.html#FAKEFORMID1234567890abc\.1000\.1001\.1002\.1003\.1004\.1007$/); // 짧은 주소
+  const template = formSpec(link.split('#')[1]);
   assert.equal(formReady(template), true);
-  assert.match(formLink(template, { name: '김', date: 'D', pbf: 1, smm: 2, score: 3 }), /entry\.0=%EA%B9%80&entry\.1=D&entry\.2=1&entry\.3=2&entry\.4=3$/);
+  assert.match(formLink(template, { name: '김', date: 'D', pbf: 1, smm: 2, score: 3, how: 'QR' }), /entry\.1000=%EA%B9%80&entry\.1001=D&entry\.1002=1&entry\.1003=2&entry\.1004=3&entry\.1007=QR$/);
 });

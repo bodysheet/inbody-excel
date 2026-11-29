@@ -11,3 +11,4 @@ samples/
 !guide-img/*.png
 인바디작업_*.json
 *.csv
+!manager-img/*.png

@@ -1,10 +1,12 @@
-import { parseIBData, formReady, formLink } from './lib.js';
+import { parseIBData, formReady, formLink, formSpec } from './lib.js';
 import { readQR } from './qr.js';
-// 설문 주소는 제출 페이지 주소의 #f= 뒤에 (설문 만들기 코드가 만들어 줌)
+import { FORM as DEFAULT } from './config.js';
 
 const $ = s => document.querySelector(s);
+// 설문: 주소 # 뒤의 짧은 표시(설문번호.칸번호...), 예전 긴 주소(#f=사전 입력 링크), 없으면 config.js 의 기본 설문
+const hash = location.hash.slice(1);
 let FORM = '';
-try { FORM = decodeURIComponent((/[#&]f=([^&]*)/.exec(location.hash) || [])[1] || ''); } catch {} // 주소가 깨졌으면 안내만
+try { FORM = /^f=/.test(hash) ? decodeURIComponent((/^f=([^&]*)/.exec(hash) || [])[1]) : formSpec(hash || DEFAULT); } catch {} // 깨진 주소면 안내만
 const ready = formReady(FORM);
 const msg = t => ($('#msg').textContent = t);
 const NOFORM = '설문이 연결되지 않은 주소입니다. 담당자가 보내 준 주소로 다시 열어 주세요.';
@@ -54,7 +56,7 @@ function fail(text) {
 // 빈 설문 열기: 자리 표시 글자(이름, 측정일 등)가 칸에 남지 않게 값을 비우고, 이 기기에 기억된 이름만 넣음
 $('#manual').onclick = e => {
   e.preventDefault();
-  location.href = formLink(FORM, { name: $('#name').value.trim(), date: '', pbf: '', smm: '', score: '' });
+  location.href = formLink(FORM, { name: $('#name').value.trim(), date: '', pbf: '', smm: '', score: '', how: '직접 입력' });
 };
 
 function update() {
@@ -65,4 +67,4 @@ function update() {
 $('#name').oninput = update;
 
 // 값이 채워진 구글 설문으로 이동 (동의 체크와 제출은 설문에서)
-$('#go').onclick = () => { location.href = formLink(FORM, { ...v, name: $('#name').value.trim() }); };
+$('#go').onclick = () => { location.href = formLink(FORM, { ...v, name: $('#name').value.trim(), how: 'QR' }); };

@@ -65,6 +65,8 @@ export function people(rows) {
   const vals = r => r && { pbf: num(r.pbf), smm: num(r.smm), score: num(r.score), date: r.date };
   return [...g.values()]
     .map(list => {
+      // 같은 측정일이 두 번 들어오면(같은 결과지를 두 번 제출) 하나로, 나중 것을 씀
+      list = [...new Map(list.map(r => [normDate(r.date) || rowKey(r), r])).values()];
       list.sort((a, c) => normDate(a.date).localeCompare(normDate(c.date)));
       const base = vals(list[0]), last = list.length > 1 ? vals(list.at(-1)) : null;
       return { name: list[0].name.trim(), id: list[0].id, base, last, d: last ? change(base, last) : null };
@@ -124,6 +126,17 @@ export function loadData(text) {
 // 설문 '사전 입력 링크'를 만들 때 각 칸에 질문 이름(이름, 측정일, 체지방률, 골격근량, 인바디점수)을 그대로 써 두면
 // 그 자리를 찾아 값으로 바꾼다. 응답 CSV 도 같은 이름이 들어간 칸을 찾는다
 export const FORM_KEYS = { name: '이름', date: '측정일', pbf: '체지방률', smm: '골격근량', score: '인바디점수' };
+// 있으면 채우는 칸: 입력 방법(QR 로 채움 / 직접 입력). 이 칸이 없는 예전 설문도 그대로 동작
+export const FORM_OPT = { how: '입력 방법' };
+const ALL_KEYS = { ...FORM_KEYS, ...FORM_OPT };
+
+// 짧은 설문 표시 '설문번호.이름칸.측정일칸.체지방칸.골격근칸.점수칸[.입력방법칸]' -> 사전 입력 링크. 모양이 틀리면 ''
+export function formSpec(spec) {
+  const [id, ...e] = String(spec ?? '').trim().split('.');
+  if (!/^[\w-]{20,}$/.test(id) || e.length < 5 || e.length > 6 || !e.every(x => /^\d{3,}$/.test(x))) return '';
+  const keys = Object.values(ALL_KEYS);
+  return `https://docs.google.com/forms/d/e/${id}/viewform?usp=pp_url` + e.map((x, i) => `&entry.${x}=${encodeURIComponent(keys[i])}`).join('');
+}
 
 export function formReady(template) {
   try {
@@ -136,7 +149,7 @@ export function formReady(template) {
 export function formLink(template, v) {
   const u = new URL(template);
   for (const [k, p] of [...u.searchParams]) {
-    const f = Object.keys(FORM_KEYS).find(f => FORM_KEYS[f] === p);
+    const f = Object.keys(ALL_KEYS).find(f => ALL_KEYS[f] === p);
     if (f) u.searchParams.set(k, String(v[f] ?? ''));
   }
   return u.href;
@@ -168,11 +181,15 @@ export function formRows(text) {
   const [head = [], ...body] = parseCSV(text.replace(/^﻿/, ''));
   const col = Object.fromEntries(Object.entries(FORM_KEYS).map(([k, p]) => [k, head.findIndex(h => h.includes(p))]));
   if (Object.values(col).some(i => i < 0)) throw new Error('설문 응답 CSV 가 아닙니다 (이름, 측정일, 체지방률, 골격근량, 인바디점수 칸이 있어야 합니다)');
-  return body.filter(r => r.some(c => c.trim())).map(r => ({
-    file: `설문 ${r[0] ?? ''}`, from: '설문', qr: '', id: '', note: '',
-    ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, (r[i] ?? '').trim()])),
-    date: normDate(r[col.date]),
-  }));
+  const how = head.findIndex(h => h.includes(FORM_OPT.how)); // 예전 설문은 없음
+  return body.filter(r => r.some(c => c.trim())).map(r => {
+    const manual = how >= 0 && (r[how] ?? '').trim() !== 'QR';
+    return {
+      file: `설문 ${r[0] ?? ''}`, from: how < 0 ? '설문' : manual ? '' : '설문(QR)', qr: '', id: '', note: manual ? '직접 입력' : '',
+      ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, (r[i] ?? '').trim()])),
+      date: normDate(r[col.date]),
+    };
+  });
 }
 
 // 파일 바이트 -> 응답 행. 구글 시트 CSV 는 UTF-8, 엑셀에서 열었다 저장하면 CP949 라 둘 다 해 본다
