@@ -1,4 +1,6 @@
-import { parseIBData, people, quarterTitle, parseSteps, RATE } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRows, rowKey } from './lib.js';
+import { readQR } from './qr.js';
+import { formScript } from './formscript.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -17,33 +19,30 @@ addEventListener('dragover', e => { e.preventDefault(); $('#drop').classList.add
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('#drop').classList.remove('over'); });
 addEventListener('drop', e => {
   e.preventDefault(); $('#drop').classList.remove('over');
-  if (!$('#inbody').hidden) add([...e.dataTransfer.files]);
+  add([...e.dataTransfer.files]);
 });
 
-async function readQR(file) {
-  const bmp = await createImageBitmap(file); // 크롬은 HEIC 를 못 연다 -> 예외
-  for (const max of [2000, 4000]) { // 큰 사진은 줄여서 먼저(빠름), 못 읽으면 크게
-    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    const c = new OffscreenCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k));
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(bmp, 0, 0, c.width, c.height);
-    const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
-    if (q) return q.data;
-    if (k === 1) break;
-  }
-  return null;
-}
+const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? 'csv' : 'image');
 
+// 사진, 작업 파일(JSON), 설문 응답(CSV)을 같은 자리에서 받는다
 async function add(files) {
   for (const file of files) {
-    const row = { file: file.name, url: URL.createObjectURL(file), qr: '', name: '', id: '', date: '', pbf: '', smm: '', score: '', note: '' };
+    try {
+      if (kind(file) === 'json') { merge(loadData(await file.text())); continue; }
+      if (kind(file) === 'csv') { merge({ rows: formRows(await file.text()) }); continue; }
+    } catch (e) {
+      alert(`${file.name}: ${e.message}`);
+      continue;
+    }
+    $('nav button[data-tab="inbody"]').click();
+    const row = { file: file.name, from: '', url: URL.createObjectURL(file), qr: '', name: '', id: '', date: '', pbf: '', smm: '', score: '', note: '' };
     try {
       const text = await readQR(file);
       if (text && seen.has(text)) { URL.revokeObjectURL(row.url); continue; }
       const v = text && parseIBData(text);
       if (v) {
         seen.add(text);
-        Object.assign(row, { qr: text, id: v.id, date: v.date, pbf: v.pbf, smm: v.smm, score: v.score, note: v.ok ? '' : '값 확인' });
+        Object.assign(row, { from: 'QR', qr: text, id: v.id, date: v.date, pbf: v.pbf, smm: v.smm, score: v.score, note: v.ok ? '' : '값 확인' });
       } else row.note = text ? 'QR 형식 다름' : 'QR 못 읽음';
     } catch {
       row.note = '사진 못 엶 (HEIC 면 JPG 로)';
@@ -54,6 +53,41 @@ async function add(files) {
   }
 }
 
+// 불러온 행을 뒤에 붙인다. 이미 있는 행(같은 QR, 같은 값)은 건너뛰어 두 번 불러와도 겹치지 않음
+function merge({ title, rows: add, steps }) {
+  const have = new Set(rows.map(rowKey));
+  for (const r of add) {
+    if (have.has(rowKey(r))) continue;
+    have.add(rowKey(r));
+    if (r.qr) seen.add(r.qr);
+    rows.push({ ...r, url: '' });
+  }
+  if (title && !$('#title').dataset.touched) { $('#title').value = title; $('#title').dataset.touched = 1; }
+  const t = $('#stepText');
+  if (steps && !t.value.includes(steps)) { t.value = t.value ? `${t.value.trimEnd()}\n${steps}` : steps; t.oninput(); }
+  render();
+}
+
+// 작업 저장: 표의 값, 제목, 걸음수 글자를 JSON 으로 (사진은 빠짐)
+$('#save').onclick = () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const blob = new Blob([saveData($('#title').value, rows, $('#stepText').value)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `인바디작업_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// 설문 만들기 코드: 이 사이트의 제출 페이지 주소를 넣어 복사. 클립보드가 막히면 글상자에 보여 줌
+$('#copyForm').onclick = async () => {
+  const code = formScript(new URL('submit.html', location.href).href);
+  try {
+    await navigator.clipboard.writeText(code);
+    $('#copyForm').textContent = '복사했습니다';
+  } catch {
+    Object.assign($('#formCode'), { hidden: false, value: code }).select();
+  }
+};
+
 // ---- 사진 표 (모든 칸 고칠 수 있음)
 const COLS = [['name', '이름', 'l', 8], ['id', '회원번호', 'l', 11], ['date', '검사일시', 'l', 15], ['pbf', '체지방률(%)', '', 5], ['smm', '골격근량(kg)', '', 5], ['score', '인바디점수', '', 4]];
 
@@ -61,9 +95,9 @@ function render() {
   $('#photos').innerHTML = !rows.length ? '' :
     `<tr><th>사진</th>${COLS.map(c => `<th>${c[1]}</th>`).join('')}<th>상태</th><th></th></tr>` +
     rows.map((r, i) => `<tr class="${r.note ? 'warn' : ''}">
-      <td><a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a></td>
+      <td>${r.url ? `<a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a>` : `<span title="${esc(r.file)}">-</span>`}</td>
       ${COLS.map(([k, , cl, size]) => `<td class="${cl}"><input size="${size}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" aria-label="${k}"${cl ? '' : ' inputmode="decimal"'}></td>`).join('')}
-      <td class="l">${esc(r.note || 'QR')}</td><td><button class="x" data-del="${i}" title="이 사진 빼기">×</button></td></tr>`).join('');
+      <td class="l">${esc(r.note || r.from)}</td><td><button class="x" data-del="${i}" title="이 사진 빼기">×</button></td></tr>`).join('');
   if (!$('#title').dataset.touched) $('#title').value = quarterTitle(rows.map(r => r.date));
   renderPeople();
 }

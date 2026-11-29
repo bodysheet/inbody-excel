@@ -9,3 +9,5 @@ samples/
 
 # 가이드 그림은 올림
 !guide-img/*.png
+인바디작업_*.json
+*.csv

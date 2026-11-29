@@ -42,7 +42,7 @@ export function people(rows) {
   const g = new Map();
   for (const r of rows) {
     if (num(r.pbf) == null && num(r.smm) == null && num(r.score) == null) continue;
-    const k = r.name.trim() || r.id || r.file;
+    const k = r.name.trim() || r.id || rowKey(r);
     g.set(k, [...(g.get(k) || []), r]);
   }
   const vals = r => r && { pbf: num(r.pbf), smm: num(r.smm), score: num(r.score), date: r.date };
@@ -83,4 +83,76 @@ export function parseSteps(text) {
   const all = rows.flatMap(p => p.dates.map(s => +s.split('/')[0]));
   const months = all.length ? Array.from({ length: Math.max(...all) - Math.min(...all) + 1 }, (_, i) => Math.min(...all) + i) : [];
   return { months, rows };
+}
+
+// ---- 작업 파일(JSON): 중간에 저장했다가 불러와 이어서 한다. 사진은 넣지 않는다(값만)
+const FIELDS = ['file', 'from', 'qr', 'name', 'id', 'date', 'pbf', 'smm', 'score', 'note'];
+export const rowKey = r => r.qr || [r.file, r.name, r.id, r.date, r.pbf, r.smm, r.score].join('|');
+
+export function saveData(title, rows, steps) {
+  const pick = r => Object.fromEntries(FIELDS.map(k => [k, String(r[k] ?? '')]));
+  return JSON.stringify({ app: 'inbody-excel', v: 1, saved: new Date().toISOString(), title, steps, rows: rows.map(pick) }, null, 1);
+}
+
+// 남이 준 파일일 수도 있으니 모양을 확인하고 아는 칸만 글자로 받는다
+export function loadData(text) {
+  const d = JSON.parse(text);
+  if (d?.app !== 'inbody-excel' || !Array.isArray(d.rows)) throw new Error('인바디 엑셀 작업 파일(JSON)이 아닙니다');
+  const rows = d.rows.filter(r => r && typeof r === 'object')
+    .map(r => Object.fromEntries(FIELDS.map(k => [k, String(r[k] ?? '').slice(0, 2000)])));
+  return { title: String(d.title ?? ''), steps: String(d.steps ?? ''), rows };
+}
+
+// ---- 구글 설문 연동
+// 설문 '사전 입력 링크'를 만들 때 각 칸에 질문 이름(이름, 측정일, 체지방률, 골격근량, 인바디점수)을 그대로 써 두면
+// 그 자리를 찾아 값으로 바꾼다. 응답 CSV 도 같은 이름이 들어간 칸을 찾는다
+export const FORM_KEYS = { name: '이름', date: '측정일', pbf: '체지방률', smm: '골격근량', score: '인바디점수' };
+
+export function formReady(template) {
+  try {
+    const u = new URL(template);
+    const vals = [...u.searchParams.values()];
+    return u.hostname === 'docs.google.com' && Object.values(FORM_KEYS).every(p => vals.includes(p));
+  } catch { return false; }
+}
+
+export function formLink(template, v) {
+  const u = new URL(template);
+  for (const [k, p] of [...u.searchParams]) {
+    const f = Object.keys(FORM_KEYS).find(f => FORM_KEYS[f] === p);
+    if (f) u.searchParams.set(k, String(v[f] ?? ''));
+  }
+  return u.href;
+}
+
+// 따옴표, 칸 안 쉼표, 줄바꿈을 지키는 CSV 읽기 (구글 시트 "CSV 로 다운로드" 기준)
+export function parseCSV(text) {
+  const out = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else q = false;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); out.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+
+// 설문 응답 CSV -> 사진 표 행. 첫 칸(타임스탬프)을 파일 칸에 넣어 응답마다 다르게
+export function formRows(text) {
+  const [head = [], ...body] = parseCSV(text.replace(/^﻿/, ''));
+  const col = Object.fromEntries(Object.entries(FORM_KEYS).map(([k, p]) => [k, head.findIndex(h => h.includes(p))]));
+  if (Object.values(col).some(i => i < 0)) throw new Error('설문 응답 CSV 가 아닙니다 (이름, 측정일, 체지방률, 골격근량, 인바디점수 칸이 있어야 합니다)');
+  return body.filter(r => r.some(c => c.trim())).map(r => ({
+    file: `설문 ${r[0] ?? ''}`, from: '설문', qr: '', id: '', note: '',
+    ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, (r[i] ?? '').trim()])),
+  }));
 }
