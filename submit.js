@@ -8,10 +8,11 @@ try { FORM = decodeURIComponent((/[#&]f=([^&]*)/.exec(location.hash) || [])[1] |
 const ready = formReady(FORM);
 const msg = t => ($('#msg').textContent = t);
 const NOFORM = '설문이 연결되지 않은 주소입니다. 담당자가 보내 준 주소로 다시 열어 주세요.';
-let v = null;
+let v = null, fails = 0;
 
 try { $('#name').value = localStorage.getItem('inbody-name') || ''; } catch {} // 다음에 또 넣지 않게 이 기기에만
 if (!ready) msg(NOFORM);
+$('#manual').hidden = !ready;
 addEventListener('hashchange', () => location.reload()); // 주소의 #f= 만 바뀌어도 다시 읽게
 
 $('#photo').onchange = async e => {
@@ -24,9 +25,9 @@ $('#photo').onchange = async e => {
   try {
     const text = await readQR(f);
     v = text && parseIBData(text);
-    if (!v) return msg(text ? '인바디 270 결과지의 QR 이 아닙니다.' : 'QR 을 못 읽었습니다. 결과지 오른쪽 QR 이 크고 또렷하게 나오게 다시 찍어 주세요.');
+    if (!v) return fail(text ? '인바디 270 결과지의 QR 이 아닙니다.' : 'QR 을 못 읽었습니다. 결과지 오른쪽 QR 이 크고 또렷하게 나오게 다시 찍어 주세요.');
   } catch {
-    return msg('사진을 열 수 없습니다. 아이폰은 사진 보관함에서 고르면 JPG 로 바뀌어 열립니다.');
+    return fail('사진을 열 수 없습니다. 아이폰은 사진 보관함에서 고르면 JPG 로 바뀌어 열립니다.');
   }
   URL.revokeObjectURL($('#thumb').src);
   $('#thumb').src = URL.createObjectURL(f);
@@ -35,8 +36,25 @@ $('#photo').onchange = async e => {
   $('#v-smm').textContent = `${v.smm} kg`;
   $('#v-score').textContent = `${v.score} 점`;
   $('#card').hidden = false;
-  msg(!v.ok ? '값이 이상합니다. 보내지 말고 담당자에게 결과지를 보여 주세요.' : ready ? '' : NOFORM);
+  if (!v.ok) fail('값이 이상합니다. 보내지 말고 담당자에게 결과지를 보여 주세요.');
+  else msg(ready ? '' : NOFORM);
   update();
+};
+
+// 3번 실패하면 직접 입력 링크를 크게 (카메라가 안 되는 경우는 처음부터 작은 링크로)
+function fail(text) {
+  fails++;
+  if (fails >= 3 && ready) {
+    $('#manual').classList.add('strong');
+    text += ' 계속 안 되면 아래 버튼으로 설문에 직접 입력해 제출하세요.';
+  }
+  msg(text);
+}
+
+// 빈 설문 열기: 자리 표시 글자(이름, 측정일 등)가 칸에 남지 않게 값을 비우고, 이 기기에 기억된 이름만 넣음
+$('#manual').onclick = e => {
+  e.preventDefault();
+  location.href = formLink(FORM, { name: $('#name').value.trim(), date: '', pbf: '', smm: '', score: '' });
 };
 
 function update() {

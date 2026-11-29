@@ -26,13 +26,30 @@ export function parseIBData(text) {
   return r;
 }
 
+// 측정일을 2026-11-04 07:49 꼴로 맞춘다. 구글 시트가 날짜로 바꿔 저장한 값(2026. 11. 4 오전 7:49:00, 11/4/2026 7:49:00)이나
+// 손으로 친 2026.11.4 도 같은 순서로 정렬되게. 모르는 꼴은 그대로 둔다
+export function normDate(s) {
+  const t = String(s ?? '').trim();
+  let y, mo, d, h, mi, ap, m;
+  if ((m = /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?(?:\s*(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?)?$/i.exec(t))) [, y, mo, d, ap, h, mi] = m, (ap = ap || m[7]);
+  else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?)?$/i.exec(t))) [, mo, d, y, h, mi, ap] = m;
+  else return t;
+  const p2 = n => String(n).padStart(2, '0');
+  const date = `${y}-${p2(mo)}-${p2(d)}`;
+  if (h == null) return date;
+  let hh = +h;
+  if (/오후|PM/i.test(ap || '') && hh < 12) hh += 12;
+  if (/오전|AM/i.test(ap || '') && hh === 12) hh = 0;
+  return `${date} ${p2(hh)}:${mi}`;
+}
+
 export const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
 const round = (x, k) => Math.round((x + Number.EPSILON) * 10 ** k) / 10 ** k;
 const diff = (a, b, f) => (a == null || b == null ? null : f(a, b));
 
 // 기준 b, 최근 l 의 변화 (엑셀 수식과 같은 계산)
-export function change(b, l) {
-  return RATE
+export function change(b, l, rate = RATE) {
+  return rate
     ? { pbf: diff(b.pbf, l.pbf, (x, y) => round((x - y) / x * 100, 2)), smm: diff(b.smm, l.smm, (x, y) => round((y - x) / x * 100, 2)), score: diff(b.score, l.score, (x, y) => y - x) }
     : { pbf: diff(b.pbf, l.pbf, (x, y) => round(x - y, 1)), smm: diff(b.smm, l.smm, (x, y) => round(y - x, 1)), score: diff(b.score, l.score, (x, y) => y - x) };
 }
@@ -42,13 +59,13 @@ export function people(rows) {
   const g = new Map();
   for (const r of rows) {
     if (num(r.pbf) == null && num(r.smm) == null && num(r.score) == null) continue;
-    const k = r.name.trim() || r.id || rowKey(r);
+    const k = r.name.replace(/\s+/g, '') || r.id || rowKey(r);
     g.set(k, [...(g.get(k) || []), r]);
   }
   const vals = r => r && { pbf: num(r.pbf), smm: num(r.smm), score: num(r.score), date: r.date };
   return [...g.values()]
     .map(list => {
-      list.sort((a, c) => a.date.localeCompare(c.date));
+      list.sort((a, c) => normDate(a.date).localeCompare(normDate(c.date)));
       const base = vals(list[0]), last = list.length > 1 ? vals(list.at(-1)) : null;
       return { name: list[0].name.trim(), id: list[0].id, base, last, d: last ? change(base, last) : null };
     })
@@ -57,7 +74,7 @@ export function people(rows) {
 
 // 검사일 중 가장 늦은 날의 분기 -> "3분기(7월~9월)"
 export function quarterTitle(dates) {
-  const d = dates.filter(Boolean).sort().at(-1);
+  const d = dates.map(normDate).filter(t => /^\d{4}-\d{2}/.test(t)).sort().at(-1);
   const m = d ? Number(d.slice(5, 7)) : new Date().getMonth() + 1;
   const q = Math.ceil(m / 3);
   return `${q}분기(${q * 3 - 2}월~${q * 3}월)`;
@@ -112,7 +129,7 @@ export function formReady(template) {
   try {
     const u = new URL(template);
     const vals = [...u.searchParams.values()];
-    return u.hostname === 'docs.google.com' && Object.values(FORM_KEYS).every(p => vals.includes(p));
+    return u.protocol === 'https:' && u.hostname === 'docs.google.com' && Object.values(FORM_KEYS).every(p => vals.includes(p));
   } catch { return false; }
 }
 
@@ -154,5 +171,14 @@ export function formRows(text) {
   return body.filter(r => r.some(c => c.trim())).map(r => ({
     file: `설문 ${r[0] ?? ''}`, from: '설문', qr: '', id: '', note: '',
     ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, (r[i] ?? '').trim()])),
+    date: normDate(r[col.date]),
   }));
+}
+
+// 파일 바이트 -> 응답 행. 구글 시트 CSV 는 UTF-8, 엑셀에서 열었다 저장하면 CP949 라 둘 다 해 본다
+export function formRowsFromBytes(buf) {
+  try { return formRows(new TextDecoder().decode(buf)); }
+  catch (e) {
+    try { return formRows(new TextDecoder('euc-kr').decode(buf)); } catch { throw e; }
+  }
 }

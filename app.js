@@ -1,4 +1,4 @@
-import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRows, rowKey } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey } from './lib.js';
 import { readQR } from './qr.js';
 import { formScript } from './formscript.js';
 
@@ -22,14 +22,16 @@ addEventListener('drop', e => {
   add([...e.dataTransfer.files]);
 });
 
-const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? 'csv' : 'image');
+const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? 'csv'
+  : f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name) ? 'image' : 'other');
 
 // 사진, 작업 파일(JSON), 설문 응답(CSV)을 같은 자리에서 받는다
 async function add(files) {
   for (const file of files) {
     try {
       if (kind(file) === 'json') { merge(loadData(await file.text())); continue; }
-      if (kind(file) === 'csv') { merge({ rows: formRows(await file.text()) }); continue; }
+      if (kind(file) === 'csv') { merge({ rows: formRowsFromBytes(await file.arrayBuffer()) }); continue; }
+      if (kind(file) === 'other') throw new Error('사진, 작업 파일(JSON), 설문 응답(CSV)만 넣을 수 있습니다');
     } catch (e) {
       alert(`${file.name}: ${e.message}`);
       continue;
@@ -96,7 +98,7 @@ function render() {
     `<tr><th>사진</th>${COLS.map(c => `<th>${c[1]}</th>`).join('')}<th>상태</th><th></th></tr>` +
     rows.map((r, i) => `<tr class="${r.note ? 'warn' : ''}">
       <td>${r.url ? `<a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a>` : `<span title="${esc(r.file)}">-</span>`}</td>
-      ${COLS.map(([k, , cl, size]) => `<td class="${cl}"><input size="${size}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" aria-label="${k}"${cl ? '' : ' inputmode="decimal"'}></td>`).join('')}
+      ${COLS.map(([k, label, cl, size]) => `<td class="${cl}"><input size="${size}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" aria-label="${label}"${cl ? '' : ' inputmode="decimal"'}></td>`).join('')}
       <td class="l">${esc(r.note || r.from)}</td><td><button class="x" data-del="${i}" title="이 사진 빼기">×</button></td></tr>`).join('');
   if (!$('#title').dataset.touched) $('#title').value = quarterTitle(rows.map(r => r.date));
   renderPeople();
