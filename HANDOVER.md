@@ -2,6 +2,12 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-30 밤 담당자 드라이브에 폴더가 안 생김
+
+- 제출 서버는 담당자 구글 계정의 Apps Script 프로젝트에 있음
+- 담당자 드라이브에 '인바디 결과 제출' 폴더가 없음 = 새 setup 이 실행되지 않음(setup 은 맨 처음 폴더를 만듦). 원인 추정: 새 코드는 맨 위 함수가 cols 라 함수 칸 기본이 cols, 그냥 실행하면 setup 대신 cols 가 돌고 오류
+- 고침(2ee9418): setup 을 맨 위 함수로, 시험 추가. 담당자가 함수 칸에서 setup 을 골라 실행하고 실행 로그 확인 필요
+
 ## 2026-11-30 밤 휴대폰 확인 (아이폰, 갤럭시)
 
 - 이 PC 에 iOS 시뮬레이터는 없음(맥 전용). 아이폰: Playwright WebKit 26.6(사파리 엔진, ~/.cache/ms-playwright/webkit-2359, 의존 라이브러리 sudo apt 로 설치) + iPhone 17, iPhone SE(3rd gen) 화면. 갤럭시: Chromium 153 + Galaxy S24, Galaxy Z Fold 7 화면
