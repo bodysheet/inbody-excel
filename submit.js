@@ -1,6 +1,8 @@
 import { parseIBData, appUrl, stripId, num, normDate, VITALS, vitalRecs, monthAvg } from './lib.js';
 import { readQR, readFrame, readNative, readZX, loadZX, hasNative, loadJsQR } from './qr.js';
 import { APP as DEFAULT } from './config.js';
+import { watchVersion } from './ver.js';
+watchVersion(); // 아래쪽 판번호, 새 판이면 위쪽 새로 고침 버튼
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);

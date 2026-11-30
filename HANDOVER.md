@@ -2,6 +2,11 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-30 밤 판번호와 새로 고침 버튼
+
+- 사용자 요청: 최신 페이지인지 알 수 있게 판번호, Ctrl+Shift+R 을 모르는 담당자용 업데이트 버튼
+- ver.js: 판번호 = document.lastModified(GitHub Pages 는 올릴 때마다 모든 파일 Last-Modified 가 같은 올린 시각). 열 때와 탭으로 돌아올 때 HEAD(no-store)로 서버 Last-Modified 를 보고 더 새로우면 위쪽 노란 줄 + 새로 고침 버튼(이 페이지 html, js, css 를 cache: reload 로 다시 받은 뒤 location.reload). 엑셀 페이지, 개인 페이지 둘 다. 시험 all.cjs 12번
+
 ## 2026-11-30 밤 설정 안내 그림 완성
 
 - 사용자가 캡처한 구글 화면(D:\dev-store\docs\inbody-excel\설정캡처 등)을 ~/work/tools/inbody-e2e/annotate.cjs 로 잘라 내고 개인정보(이메일, 이름 아이콘, 배포 ID, URL, 파일 주소)를 모자이크, 빨간 박스와 번호를 넣어 setup-img/ 에. 엑셀 페이지 설정 카드 1, 3, 4, 5, 6, 8 단계에 넣음

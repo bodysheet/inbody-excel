@@ -3,6 +3,8 @@ import { readQR, loadScript } from './qr.js';
 const excel = () => loadScript('exceljs.min.js'); // 엑셀을 읽거나 만들 때만 (950KB)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // 라이브러리, 글꼴 보관
 import { appScript } from './appscript.js';
+import { watchVersion } from './ver.js';
+watchVersion(); // 아래쪽 판번호, 새 판이면 위쪽 새로 고침 버튼
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);

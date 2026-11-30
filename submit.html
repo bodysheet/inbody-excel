@@ -12,7 +12,7 @@
 <!-- 구글 제출 서버 연결을 미리 열고, 모듈은 한꺼번에 받는다. 글꼴은 늦으면 기본 글꼴로(바꿔 그리지 않음, vendor css 의 font-display: optional) -->
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="modulepreload" href="lib.js"><link rel="modulepreload" href="qr.js"><link rel="modulepreload" href="config.js">
+<link rel="modulepreload" href="lib.js"><link rel="modulepreload" href="qr.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="ver.js">
 <link rel="stylesheet" href="vendor/pico.violet.min.css">
 <link rel="stylesheet" href="vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <style>
@@ -96,6 +96,9 @@
   .mine td:first-child, .mine th:first-child { text-align: left; white-space: nowrap; }
   .mine th .u { display: block; font-weight: 400; font-size: .72rem; }
   .more { margin: 12px 0 0; } .more summary { color: var(--muted); font-size: .88rem; }
+  .ver { text-align: center; color: var(--muted); font-size: .75rem; margin: 18px 0 calc(env(safe-area-inset-bottom) + 18px); }
+  .newver { position: sticky; top: 0; z-index: 20; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px 14px; background: #fff4d6; border-bottom: 1px solid #f0c36d; font-weight: 600; font-size: .92rem; }
+  .newver button { width: auto; margin: 0; padding: 7px 14px; font-size: .9rem; }
   footer.foot { color: var(--muted); font-size: .8rem; line-height: 1.6; padding: 4px 4px 0; }
 </style>
 </head>
