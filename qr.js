@@ -1,4 +1,14 @@
-// 사진에서 QR 글자 읽기 (index.html, submit.html 이 같이 씀, jsQR 은 vendor/jsQR.js 로 먼저 불러옴)
+// 사진에서 QR 글자 읽기 (index.html, submit.html 이 같이 씀)
+
+// vendor 스크립트는 처음 필요할 때 한 번만 불러온다 (페이지를 빨리 열려고: jsQR 250KB, ExcelJS 950KB)
+const loaded = {};
+export const loadScript = name => (loaded[name] ??= new Promise((res, rej) => {
+  const s = Object.assign(document.createElement('script'), { src: new URL('vendor/' + name, document.baseURI).href });
+  s.onload = res;
+  s.onerror = () => { delete loaded[name]; rej(new Error(`${name} 을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요`)); };
+  document.head.append(s);
+}));
+export const loadJsQR = () => loadScript('jsQR.js'); // readFrame(카메라) 전에 기다린다
 // 모두 화면(메인 스레드)에서 돌므로 일반 캔버스를 쓴다: 아이폰 사파리에서 OffscreenCanvas 는 iOS 16.4 부터이고 동영상 그리기도 확실치 않음
 // 아주 옛 사파리는 createImageBitmap 도 없어서 <img> 로 대신한다
 async function open(file) {
@@ -44,15 +54,11 @@ const detector = (async () => {
 // 1MB 라 처음 필요할 때만 불러온다(vendor/zxing-reader.js + zxing_reader.wasm). 못 불러오면 null
 let zx;
 export function loadZX() {
-  return (zx ??= new Promise(res => {
-    const base = new URL('vendor/', document.baseURI).href, s = document.createElement('script');
-    s.src = base + 'zxing-reader.js';
-    s.onload = () => {
-      try { ZXingWASM.prepareZXingModule({ overrides: { locateFile: p => base + p } }); res(ZXingWASM); } catch { res(null); }
-    };
-    s.onerror = () => res(null);
-    document.head.append(s);
-  }));
+  const base = new URL('vendor/', document.baseURI).href;
+  return (zx ??= loadScript('zxing-reader.js').then(() => {
+    ZXingWASM.prepareZXingModule({ overrides: { locateFile: p => base + p } });
+    return ZXingWASM;
+  }).catch(() => null));
 }
 export async function readZX(src, W, H, max = 1600) {
   const Z = await loadZX();
@@ -73,6 +79,7 @@ export async function readNative(src) {
 // 1) 사진 전체 (대부분 여기서 끝, 빠름) 2) 명암 늘려 전체 3) 사진을 겹쳐 잘라 확대해서 (기울어짐, 원근, 멀리서 찍은 사진)
 // 못 읽는 사진에만 2), 3) 을 하고 3.5초 넘으면 그만 (사진 비교: 원격 PC ~/work/tools/inbody-e2e/qrbench.cjs, 19장 중 5 -> 11)
 export async function readQR(file) {
+  await loadJsQR();
   const { img, done } = await open(file); // 못 열면 예외
   try {
     const nat = await readNative(img);

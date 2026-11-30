@@ -2,6 +2,14 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-30 밤 여는 속도
+
+- 사용자: 개인 페이지가 버벅이며 느리게 열림. 휴대폰 4G 흉내(perf.cjs, 서버 1초) 측정: 첫 그림 0.4~0.6초인데 로그인 칸 2.1초, 개인 링크 3.5초(서버 확인 두 번을 차례로 기다림), 글꼴이 늦게 와 다시 그림, jsQR 250KB 와 ExcelJS 950KB 를 열 때마다 읽음
+- 고침: 로그인 칸은 바로, 서버 버전 확인은 뒤에서. 로그인한 기기는 저장해 둔 내 정보(localStorage inbody-me)로 바로 그리고 me 확인은 뒤에서(바뀐 것이 있을 때만 다시 그림, 코드가 틀리면 로그인으로, 연결 문제면 로그인 유지하고 안내만)
+- jsQR, ExcelJS, ZXing 은 qr.js loadScript 로 필요할 때만. modulepreload, script.google.com preconnect
+- 글꼴 font-display: optional (vendor/pretendard css 를 고침: 늦으면 그 화면은 기본 글꼴로 끝까지)
+- sw.js: vendor/ 만 휴대폰에 보관(캐시 먼저). vendor 파일을 바꾸면 sw.js 의 V 를 올린다. 시험(localhost)은 serviceWorkers: 'block'
+
 ## 2026-11-30 밤 회원 명단 별도 파일 + 설정 안내 단계 카드
 
 - 사용자 요청: 회원 정보를 기록 시트 안 탭에 넣으니 헷갈림 -> 폴더 안 '회원 명단' 파일(회원 탭)로 분리. 기록 시트에는 인바디, 걸음수, 혈압, 혈당 탭만

@@ -1,5 +1,5 @@
 import { parseIBData, appUrl, stripId, num, normDate, VITALS, vitalRecs, monthAvg } from './lib.js';
-import { readQR, readFrame, readNative, readZX, loadZX, hasNative } from './qr.js';
+import { readQR, readFrame, readNative, readZX, loadZX, hasNative, loadJsQR } from './qr.js';
 import { APP as DEFAULT } from './config.js';
 
 const $ = s => document.querySelector(s);
@@ -26,38 +26,65 @@ addEventListener('hashchange', () => location.reload()); // 다른 링크를 붙
 async function call(op, body = {}) {
   let j;
   try { j = await (await fetch(APP, { method: 'POST', body: JSON.stringify({ op, ...cred, ...body }) })).json(); } // text/plain 이라 미리 묻기(preflight) 없이 감
-  catch { throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'); }
+  catch { throw Object.assign(new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'), { net: true }); } // 연결 문제(서버가 거절한 것이 아님)
   if (!j?.ok) throw new Error(j?.error || '알 수 없는 오류');
   return j;
 }
 
-// ---- 시작: 서버 확인 -> 로그인 -> 동의 -> 항목
-(async () => {
+// ---- 시작: 서버를 기다리지 않고 화면부터. 로그인 칸은 바로, 이 기기에 저장해 둔 내 정보가 있으면 그 화면을 바로 그리고 서버 확인은 뒤에서
+const CACHE = 'inbody-me'; // 서버가 알려 준 내 정보(이름, 항목, 동의 여부). 로그인 확인은 매번 서버가 다시 함
+const OLD = '제출 서버가 예전 판입니다. 담당자에게 제출 서버 코드를 새로 붙여 넣어 달라고 알려 주세요.';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // 라이브러리, 글꼴 보관
+(() => {
   if (!APP) return msg('제출 서버가 연결되지 않은 주소입니다. 담당자가 보내 준 주소로 다시 열어 주세요.');
-  try {
-    const j = await (await fetch(APP)).json();
-    if (j?.ver !== 2) return msg('제출 서버가 예전 판입니다. 담당자에게 제출 서버 코드를 새로 붙여 넣어 달라고 알려 주세요.');
-  } catch {
-    return msg('제출 서버에 연결하지 못했습니다. 인터넷 연결을 확인하고, 계속 안 되면 담당자에게 알려 주세요.');
+  if (!cred) {
+    $('#login').hidden = false;
+    return isOld().then(old => old && (($('#login').hidden = true), msg(OLD)));
   }
-  if (cred) login(); else $('#login').hidden = false;
+  try { const c = JSON.parse(localStorage.getItem(CACHE)); if (c?.app === APP && c.id === cred.id && c.me) { me = c.me; enter(); } } catch {}
+  login(!!me);
 })();
 
-async function login() {
-  msg('확인하는 중...');
+// 서버가 예전 판(ver 2 아님)인지. 연결이 안 되면 false (그 안내는 로그인 시도 때)
+async function isOld() {
+  try { const j = await (await fetch(APP)).json(); return !!j?.ok && j.ver !== 2; } catch { return false; }
+}
+const forget = () => { try { localStorage.removeItem(STORE); localStorage.removeItem(CACHE); } catch {} };
+
+// 서버에 로그인 확인. quiet: 저장해 둔 화면이 이미 떠 있음(바뀐 것이 있을 때만 다시 그림)
+async function login(quiet = false) {
+  if (!quiet) msg('확인하는 중...');
+  let fresh;
   try {
-    me = await call('me');
+    fresh = await call('me');
   } catch (e) {
-    try { localStorage.removeItem(STORE); } catch {}
-    $('#login').hidden = false;
-    return msg(e.message);
+    if (e.net) { // 연결 문제: 기억한 로그인은 그대로 두고 안내만 (저장해 둔 화면이 떠 있으면 그대로)
+      if (!quiet) $('#login').hidden = false;
+      return msg(e.message);
+    }
+    forget();
+    const old = await isOld();
+    me = null;
+    for (const el of [$('#tabs'), $('#agreeBox'), $('#done'), ...document.querySelectorAll('main section')]) el.hidden = true;
+    $('#login').hidden = old;
+    return msg(old ? OLD : e.message);
   }
-  try { localStorage.setItem(STORE, JSON.stringify({ app: APP, ...cred })); } catch {} // 이 기기에서 다음에 바로
+  const key = x => JSON.stringify([x?.items, x?.photo, x?.keep, x?.agreed]);
+  const changed = !quiet || key(me) !== key(fresh);
+  me = fresh;
+  try { localStorage.setItem(STORE, JSON.stringify({ app: APP, ...cred })); localStorage.setItem(CACHE, JSON.stringify({ app: APP, id: cred.id, me })); } catch {} // 이 기기에서 다음에 바로
+  $('#who').textContent = `${me.name} (${me.id})`;
+  if (changed) enter();
+}
+
+// 로그인된 화면: 동의 전이면 동의, 아니면 항목 탭
+function enter() {
   msg('');
   $('#login').hidden = true;
   $('#who').textContent = `${me.name} (${me.id})`;
   $('#logout').hidden = false;
-  if (me.agreed) return start();
+  if (me.agreed) { $('#agreeBox').hidden = true; return start(); }
+  for (const el of [$('#tabs'), $('#done'), ...document.querySelectorAll('main section')]) el.hidden = true;
   // 동의: 항목 이름과 보유 기간은 서버(담당자 코드)에서
   const what = Object.entries(me.items).map(([t, fs]) => { const l = fs.map(f => f[0].replace(/\(.*\)$/, '')); return l.join() === t ? t : `${t}(${l.join(', ')})`; }).join(', ');
   const keep = me.keep || '(담당자가 아직 정하지 않음)';
@@ -76,7 +103,7 @@ $('#l-go').onclick = e => {
 };
 $('#logout').onclick = e => {
   e.preventDefault();
-  try { localStorage.removeItem(STORE); } catch {}
+  forget();
   location.reload(); // 주소의 코드는 처음에 지웠으므로 다시 열면 로그인 화면
 };
 
@@ -86,9 +113,9 @@ $('#a-go').onclick = async () => {
   $('#a-go').disabled = true;
   try {
     await call('agree', { agree1: true, agree2: true });
-    $('#agreeBox').hidden = true;
-    msg('');
-    start();
+    me.agreed = true;
+    try { localStorage.setItem(CACHE, JSON.stringify({ app: APP, id: cred.id, me })); } catch {}
+    enter();
   } catch (e) { msg(e.message); agreeOk(); }
 };
 
@@ -262,6 +289,7 @@ $('#camBtn').onclick = async () => {
   try { await video.play(); } catch {}
   const native = await hasNative();
   if (!native) loadZX(); // 내장 인식이 없으면(아이폰 등) ZXing을 미리 불러 둠
+  try { await loadJsQR(); } catch (e) { stopCam(); return msg(e.message); }
   let n = 0, since = Date.now();
   const tick = async () => {
     if (!stream) return;

@@ -7,6 +7,7 @@
 <!-- 사진과 값이 브라우저 밖으로 나가지 않게: 외부 요청(connect-src 는 이 사이트 파일만, ZXing wasm 받기용)과 외부 스크립트를 막는다 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>인바디 엑셀</title>
+<link rel="modulepreload" href="lib.js"><link rel="modulepreload" href="qr.js"><link rel="modulepreload" href="appscript.js">
 <link rel="stylesheet" href="vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <style>
   :root { --blue: #6d3fc0; --soft: #f3eefc; --line: #e2dbef; --ok: #2e8b3a; --bad: #c62828; --muted: #6b6380; } /* --blue: 보라(이름은 예전 그대로) */
@@ -173,8 +174,6 @@
     <div class="bar"><button class="main" id="vitalXlsx" disabled>엑셀 받기</button></div>
   </section>
 </main>
-<script src="vendor/jsQR.js"></script>
-<script src="vendor/exceljs.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

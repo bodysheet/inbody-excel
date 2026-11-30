@@ -1,5 +1,7 @@
 import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec, sheetRows, stepLines, normDate, VITALS, vitalRecs, monthAvg } from './lib.js';
-import { readQR } from './qr.js';
+import { readQR, loadScript } from './qr.js';
+const excel = () => loadScript('exceljs.min.js'); // 엑셀을 읽거나 만들 때만 (950KB)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // 라이브러리, 글꼴 보관
 import { appScript } from './appscript.js';
 
 const $ = s => document.querySelector(s);
@@ -29,6 +31,7 @@ const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? '
 const cellText = v => v == null ? '' : v instanceof Date ? v.toISOString().slice(0, 16).replace('T', ' ')
   : typeof v === 'object' ? String(typeof v.text === 'string' ? v.text : v.hyperlink ?? v.result ?? v.richText?.map(t => t.text).join('') ?? '') : String(v);
 async function sheetTabs(file) {
+  await excel();
   const wb = new ExcelJS.Workbook(), out = {};
   await wb.xlsx.load(await file.arrayBuffer());
   wb.eachSheet(ws => {
@@ -194,7 +197,8 @@ async function save(wb, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-$('#xlsx').onclick = () => {
+$('#xlsx').onclick = async () => {
+  await excel();
   const title = $('#title').value.trim();
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('인바디');
   ws.columns = HEAD.map((_, j) => ({ width: j ? 18 : 10 }));
@@ -222,7 +226,8 @@ $('#stepText').oninput = () => {
     rs.map(p => `<tr>${months.map(m => `<td>${p.months[m]?.toLocaleString() ?? ''}</td>`).join('')}<td class="l">${esc(p.name)}</td>${p.dates.map(d => `<td>${d}</td>`).join('')}</tr>`).join('');
 };
 
-$('#stepXlsx').onclick = () => {
+$('#stepXlsx').onclick = async () => {
+  await excel();
   const { months, rows: rs } = parseSteps(stepText());
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('걸음수');
   const nm = months.length, nd = Math.max(1, ...rs.map(p => p.dates.length));
@@ -254,7 +259,8 @@ function renderVitals() {
   }
   $('#vitalXlsx').disabled = !vRows('혈압').length && !vRows('혈당').length;
 }
-$('#vitalXlsx').onclick = () => {
+$('#vitalXlsx').onclick = async () => {
+  await excel();
   const wb = new ExcelJS.Workbook();
   for (const kind of ['혈압', '혈당']) {
     const ws = wb.addWorksheet(kind), head = vHead(kind);
