@@ -1,4 +1,4 @@
-import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec, sheetRows, stepLines, normDate } from './lib.js';
 import { readQR } from './qr.js';
 import { appScript } from './appscript.js';
 
@@ -22,16 +22,37 @@ addEventListener('drop', e => {
   add([...e.dataTransfer.files]);
 });
 
-const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? 'csv'
+const kind = f => (/\.json$/i.test(f.name) ? 'json' : /\.csv$/i.test(f.name) ? 'csv' : /\.xlsx$/i.test(f.name) ? 'xlsx'
   : f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name) ? 'image' : 'other');
 
-// 사진, 작업 파일(JSON), 설문 응답(CSV)을 같은 자리에서 받는다
+// 시트를 통째로 받은 엑셀(.xlsx) -> 탭 이름별 표(글자). 날짜 칸은 2026-07-01 09:00 꼴, 링크 칸은 글자
+const cellText = v => v == null ? '' : v instanceof Date ? v.toISOString().slice(0, 16).replace('T', ' ')
+  : typeof v === 'object' ? String(typeof v.text === 'string' ? v.text : v.hyperlink ?? v.result ?? v.richText?.map(t => t.text).join('') ?? '') : String(v);
+async function sheetTabs(file) {
+  const wb = new ExcelJS.Workbook(), out = {};
+  await wb.xlsx.load(await file.arrayBuffer());
+  wb.eachSheet(ws => {
+    const t = [];
+    ws.eachRow(row => t.push(Array.from(row.values.slice(1), cellText)));
+    out[ws.name] = t;
+  });
+  return out;
+}
+
+// 사진, 작업 파일(JSON), 응답 시트(CSV, 엑셀)를 같은 자리에서 받는다
 async function add(files) {
   for (const file of files) {
     try {
       if (kind(file) === 'json') { merge(loadData(await file.text())); continue; }
       if (kind(file) === 'csv') { merge({ rows: formRowsFromBytes(await file.arrayBuffer()) }); continue; }
-      if (kind(file) === 'other') throw new Error('사진, 작업 파일(JSON), 설문 응답(CSV)만 넣을 수 있습니다');
+      if (kind(file) === 'xlsx') { // 인바디(예전 판은 응답) 탭 -> 사진 표, 걸음수 탭 -> 걸음수 화면. 혈압, 혈당은 시트에서 봄
+        const t = await sheetTabs(file), got = [];
+        for (const n of ['인바디', '응답']) if (t[n]?.length > 1) { merge({ rows: sheetRows(t[n]) }); got.push(n); }
+        if (t.걸음수?.length > 1) { merge({ steps: stepLines(t.걸음수) }); got.push('걸음수'); }
+        if (!got.length) throw new Error('인바디, 걸음수 기록이 있는 시트가 아닙니다');
+        continue;
+      }
+      if (kind(file) === 'other') throw new Error('사진, 작업 파일(JSON), 응답 시트(CSV, 엑셀)만 넣을 수 있습니다');
     } catch (e) {
       alert(`${file.name}: ${e.message}`);
       continue;
@@ -56,7 +77,7 @@ async function add(files) {
 }
 
 // 불러온 행을 뒤에 붙인다. 이미 있는 행(같은 QR, 같은 값)은 건너뛰어 두 번 불러와도 겹치지 않음
-function merge({ title, rows: add, steps }) {
+function merge({ title, rows: add = [], steps }) {
   const have = new Set(rows.map(rowKey));
   for (const r of add) {
     if (have.has(rowKey(r))) continue;
@@ -79,12 +100,13 @@ $('#save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-// 제출 서버 코드 복사(모을 폴더를 넣어서). 클립보드가 막히면 글상자에 보여 줌
+// 제출 서버 코드 복사(모을 폴더, 개인 링크 앞부분을 넣어서). 클립보드가 막히면 글상자에 보여 줌
 $('#copyForm').onclick = async () => {
   const v = $('#homeUrl').value.trim(), id = /^https:\/\/drive\.google\.com\/.*folders\/([-\w]{25,})/.exec(v)?.[1];
   $('#homeOut').textContent = v && !id ? ' 드라이브 폴더 주소가 아닙니다 (https://drive.google.com/drive/folders/...)' : '';
   if (v && !id) return;
-  const code = appScript({ home: id ? 'https://drive.google.com/drive/folders/' + id : '' });
+  const spec = appSpec($('#appUrl').value); // 웹 앱 URL 을 모르면 개인 링크는 비워 둠(서버 로그가 알려 줌)
+  const code = appScript({ home: id ? 'https://drive.google.com/drive/folders/' + id : '', link: spec ? `${new URL('submit.html', location.href).href}#app=${spec}&` : '' });
   try {
     await navigator.clipboard.writeText(code);
     $('#copyForm').textContent = '복사했습니다';
@@ -104,7 +126,7 @@ $('#appUrl').oninput = e => {
 };
 
 // ---- 사진 표 (모든 칸 고칠 수 있음)
-const COLS = [['name', '이름', 'l', 8], ['id', '회원번호', 'l', 11], ['date', '검사일시', 'l', 15], ['pbf', '체지방률(%)', '', 5], ['smm', '골격근량(kg)', '', 5], ['score', '인바디점수', '', 4]];
+const COLS = [['name', '이름', 'l', 8], ['emp', '사번', 'l', 6], ['id', '회원번호', 'l', 11], ['date', '검사일시', 'l', 15], ['pbf', '체지방률(%)', '', 5], ['smm', '골격근량(kg)', '', 5], ['score', '인바디점수', '', 4]];
 
 function render() {
   $('#photos').innerHTML = !rows.length ? '' :
@@ -113,7 +135,6 @@ function render() {
       <td>${r.url ? `<a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a>` : /^https:\/\//.test(r.photo || '') ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener">사진 보기</a>` : `<span title="${esc(r.file)}">-</span>`}</td>
       ${COLS.map(([k, label, cl, size]) => `<td class="${cl}"><input size="${size}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" aria-label="${label}"${cl ? '' : ' inputmode="decimal"'}></td>`).join('')}
       <td class="l">${esc(r.note || r.from)}</td><td><button class="x" data-del="${i}" title="이 사진 빼기">×</button></td></tr>`).join('');
-  if (!$('#title').dataset.touched) $('#title').value = quarterTitle(rows.map(r => r.date));
   renderPeople();
 }
 
@@ -140,8 +161,14 @@ const HEAD = ['이름', '기준 체지방률(%)', '기준 골격근량(kg)', '�
 const line = p => [p.name || p.id, p.base.pbf, p.base.smm, p.base.score, p.last?.pbf, p.last?.smm, p.last?.score, p.d?.pbf, p.d?.smm, p.d?.score];
 const sign = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 
+// 기간: 시트에 여러 분기가 쌓이므로 엑셀에 넣을 측정일 범위 (비우면 전부)
+const inPeriod = d => { const t = normDate(d).slice(0, 10), a = $('#from').value, b = $('#to').value; return (!a || t >= a) && (!b || t <= b); };
+const picked = () => rows.filter(r => inPeriod(r.date));
+$('#from').oninput = $('#to').oninput = () => { renderPeople(); $('#stepText').oninput(); };
+
 function renderPeople() {
-  const ps = people(rows);
+  if (!$('#title').dataset.touched) $('#title').value = quarterTitle(picked().map(r => r.date));
+  const ps = people(picked());
   $('#xlsx').disabled = !ps.length;
   $('#people').innerHTML = !ps.length ? '' :
     `<tr>${HEAD.map(h => `<th>${h}</th>`).join('')}</tr>` +
@@ -172,7 +199,7 @@ $('#xlsx').onclick = () => {
   ws.columns = HEAD.map((_, j) => ({ width: j ? 18 : 10 }));
   ws.addRow([title]).font = { bold: true, size: 13 };
   ws.addRow(HEAD).eachCell(blueHead);
-  for (const p of people(rows)) {
+  for (const p of people(picked())) {
     const v = line(p), r = ws.rowCount + 1, row = ws.addRow(v.slice(0, 7));
     // 변화 칸은 수식(결과값도 같이 넣어 미리보기에서도 보임)
     const f = [RATE ? `ROUND((B${r}-E${r})/B${r}*100,2)` : `ROUND(B${r}-E${r},1)`, RATE ? `ROUND((F${r}-C${r})/C${r}*100,2)` : `ROUND(F${r}-C${r},1)`, `G${r}-D${r}`];
@@ -183,9 +210,11 @@ $('#xlsx').onclick = () => {
   save(wb, `인바디_${title}.xlsx`);
 };
 
-// ---- 걸음수 (임시)
+// ---- 걸음수: 글자 줄(시트 걸음수 탭에서 오거나 직접 붙여 넣음). 연도까지 있는 줄은 위 기간으로 거름
+// shortcut: 달은 숫자만 봄(연도 무시), 기간을 한 해 안으로 잡아 쓴다. 해를 넘겨 보려면 parseSteps 가 연-월로 묶게 바꾼다
+const stepText = () => $('#stepText').value.split('\n').filter(l => { const d = /\d{4}-\d{2}-\d{2}/.exec(l)?.[0]; return !d || inPeriod(d); }).join('\n');
 $('#stepText').oninput = () => {
-  const { months, rows: rs } = parseSteps($('#stepText').value);
+  const { months, rows: rs } = parseSteps(stepText());
   $('#stepXlsx').disabled = !rs.length;
   $('#stepTable').innerHTML = !rs.length ? '' :
     `<tr>${months.map(m => `<th>${m}월 걸음수</th>`).join('')}<th>이름</th><th colspan="${Math.max(...rs.map(p => p.dates.length))}">운동인증</th></tr>` +
@@ -193,7 +222,7 @@ $('#stepText').oninput = () => {
 };
 
 $('#stepXlsx').onclick = () => {
-  const { months, rows: rs } = parseSteps($('#stepText').value);
+  const { months, rows: rs } = parseSteps(stepText());
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('걸음수');
   const nm = months.length, nd = Math.max(1, ...rs.map(p => p.dates.length));
   ws.addRow([...months.map(m => `${m}월`), '이름', '운동인증']).font = { bold: true };

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './lib.js';
 import { appScript } from './appscript.js';
+import { fakeDrive, server, LINK } from './tools/gasmock.js';
 
 const BASE = 'https://qrcode.inbody.com?IBData=270-00000000000001000000000!!!!!!!!!!!!!!!!!17500400M20260701080000013901160142048304000489012800920185051004330529069708250654088410720398107901111023601560840820-0005-0005!0000187500830080009005120841072905000000000000000000003254328202372497252728592882020521742209PASS00129004450115048103690769022000200150008511121001111221111100820270-2DM-0416!!!!0185023000000100020010700';
 
@@ -190,126 +191,186 @@ test('응답 시트: 입력 방법, 사진 링크, QR 확인 칸 -> 직접 입�
   assert.equal(r[0].qr, q);
 });
 
-// 제출 서버 코드를 구글 기능 흉내로 실행 (드라이브는 폴더, 시트, 파일 목록 하나. 여러 프로젝트가 같은 드라이브를 쓸 수 있음)
-function fakeDrive() {
-  const items = [];
-  let n = 0;
-  const add = (kind, name, parent, extra = {}) => { const it = { id: kind.toUpperCase() + String(++n).padStart(30, '0'), kind, name, parent, trashed: false, updated: n, ...extra }; items.push(it); return it; };
-  const root = add('folder', 'ROOT', null);
-  const sheet = (name, parent, tabs) => add('sheet', name, parent.id, { tabs: tabs.map(([t, ...rows]) => ({ name: t, rows })) });
-  return { items, root, add, sheet, find: id => items.find(i => i.id === id) };
+const MEMBER = ['사번', '이름', '개인 코드', '개인 링크', '상태', '동의 일시'];
+const OLD = ['제출 시각', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인', '개인정보 수집, 이용 동의', '민감정보(건강정보) 처리 동의'];
+const jpg = Buffer.from('jpg').toString('base64');
+// 회원 둘(1234 홍길동, 0012 김철수)을 넣고 홍길동은 동의까지
+function ready(s = server()) {
+  s.api.setup();
+  const m = s.roster(['1234', '홍길동'], ['0012', '김철수']);
+  const me = { id: '1234', k: m[1][2] }, kim = { id: '0012', k: m[2][2] };
+  assert.equal(s.post({ op: 'agree', ...me, agree1: true, agree2: true }).ok, true);
+  return { s, me, kim };
 }
-function server(drive = fakeDrive(), opt) {
-  const props = {}, d = drive;
-  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
-  const kids = (it, kind, name) => d.items.filter(x => x.parent === it.id && x.kind === kind && x.name === name);
-  const base = it => ({ getId: () => it.id, getUrl: () => 'URL/' + it.id, isTrashed: () => it.trashed, getLastUpdated: () => new Date(it.updated), moveTo: f => { it.parent = f.getId(); }, setName: nm => { it.name = nm; } });
-  const folder = it => ({
-    ...base(it),
-    getFoldersByName: nm => iter(kids(it, 'folder', nm).map(folder)),
-    getFilesByName: nm => iter([...kids(it, 'sheet', nm), ...kids(it, 'file', nm)].map(base)),
-    createFolder: nm => folder(d.add('folder', nm, it.id)),
-    createFile: blob => base(d.add('file', blob.name, it.id, { blob })),
-  });
-  const tab = (ss, t) => ({ setName: nm => ((t.name = nm), tab(ss, t)), appendRow: r => { t.rows.push(r); ss.updated = d.items.length + 1000; }, setFrozenRows() {}, getRange: (r, c, nr, nc) => ({ getValues: () => [Array.from({ length: nc }, (_, k) => (t.rows[r - 1] || [])[c - 1 + k] ?? '')] }) });
-  const book = it => ({ getId: () => it.id, getUrl: () => 'URL/' + it.id, getSheets: () => it.tabs.map(t => tab(it, t)), getSheetByName: nm => { const t = it.tabs.find(x => x.name === nm); return t ? tab(it, t) : null; } });
-  const must = (id, kind) => { const it = d.find(id); if (!it || (kind && it.kind !== kind)) throw new Error('없음 ' + id); return it; };
-  const g = {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperties: o => Object.assign(props, o) }) },
-    SpreadsheetApp: { create: nm => book(d.sheet(nm, d.root, [['시트1']])), openById: id => book(must(id, 'sheet')) },
-    DriveApp: { getRootFolder: () => folder(d.root), getFolderById: id => folder(must(id, 'folder')), getFileById: id => base(must(id)), createFolder: nm => folder(d.add('folder', nm, d.root.id)) },
-    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
-    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    console: { log() {} },
-  };
-  const api = new Function(...Object.keys(g), appScript(opt) + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
-  const post = x => api.doPost({ postData: { contents: JSON.stringify(x) } });
-  const rows = () => d.find(props.sheet).tabs.find(t => t.name === '응답').rows;
-  const files = () => d.items.filter(i => i.kind === 'file');
-  const path = id => { const it = d.find(id); return it.parent ? path(it.parent) + '/' + it.name : ''; };
-  return { api, post, rows, files, props, drive: d, path };
-}
-const COLS = ['제출 시각', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인', '개인정보 수집, 이용 동의', '민감정보(건강정보) 처리 동의'];
-const good = { name: '홍길동', date: '2026-07-01 08:00', pbf: 15.6, smm: 39.8, score: 84, how: 'QR', qr: 'Q', photo: Buffer.from('jpg').toString('base64'), agree1: true, agree2: true };
 
-test('제출 서버: setup 전에는 거절, setup 뒤 정상 제출 (시트 한 줄 + 사진), 모두 한 폴더 안', () => {
+test('제출 서버: setup -> 한 폴더 안에 시트(회원, 인바디, 걸음수, 혈압, 혈당 탭)와 사진 폴더, 두 번 해도 그대로', () => {
   const s = server();
-  assert.equal(s.post(good).ok, false);
+  assert.equal(s.post({ op: 'me', id: '1', k: '2' }).ok, false); // setup 전
   s.api.setup();
   assert.equal(s.path(s.props.sheet), '/인바디 결과 제출/인바디 결과 제출 (응답)');
   assert.equal(s.path(s.props.folder), '/인바디 결과 제출/사진');
-  assert.deepEqual(s.rows(), [COLS]); // 머리 줄
-  assert.deepEqual(s.api.doGet(), { ok: true, app: 'inbody', keep: '분기 결과 정리 후 삭제' });
-  assert.deepEqual(s.post(good), { ok: true });
-  const row = s.rows()[1], f = s.files()[0];
-  assert.equal(row.length, 11);
-  assert.deepEqual(row.slice(1), ['홍길동', "'2026-07-01 08:00", 15.6, 39.8, 84, 'QR', 'URL/' + f.id, 'Q', '동의합니다', '동의합니다']);
-  assert.equal(s.path(f.id), '/인바디 결과 제출/사진/2026-07-01 08_00 홍길동.jpg');
-  assert.equal(String(f.blob.bytes), 'jpg');
+  assert.deepEqual(s.ss().tabs.map(t => t.name), ['회원', '인바디', '걸음수', '혈압', '혈당']);
+  assert.deepEqual(s.rows('회원'), [MEMBER]);
+  assert.deepEqual(s.rows('인바디')[0], ['제출 시각', '사번', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인']);
+  assert.deepEqual(s.rows('혈압')[0], ['제출 시각', '사번', '이름', '측정일', '수축기(mmHg)', '이완기(mmHg)', '맥박(회/분)', '사진']);
+  assert.deepEqual(s.api.doGet(), { ok: true, app: 'inbody', ver: 2, keep: '1년' });
   const count = s.drive.items.length, before = { ...s.props };
-  s.api.setup(); // 두 번 실행해도 시트, 폴더를 또 만들지 않음
+  s.api.setup();
   assert.equal(s.drive.items.length, count);
   assert.deepEqual(s.props, before);
-  assert.equal(s.rows().length, 2);
+  assert.equal(s.ss().tabs.length, 5);
 });
 
-test('제출 서버: 다른 프로젝트에서 setup 해도 같은 시트, 예전에 내 드라이브에 바로 만든 시트와 사진 폴더는 폴더 안으로 옮겨 이어 씀', () => {
+test('제출 서버: 회원 탭 -> 개인 코드(10자, 헷갈리는 글자 없음)와 개인 링크, 같은 사번 뒤 줄은 건너뜀, 다시 해도 코드 그대로, 지우면 재발급', () => {
+  const s = server(); s.api.setup();
+  const m = s.roster(['1234', '홍길동'], ['0012', '김철수'], ['1234', '중복'], ['', '이름만'], ['5678', '']);
+  const [a, b] = [m[1][2], m[2][2]];
+  assert.match(a, /^[a-hjkmnp-z2-9]{10}$/); assert.match(b, /^[a-hjkmnp-z2-9]{10}$/); assert.notEqual(a, b);
+  assert.equal(m[1][3], LINK + 'id=1234&k=' + a);
+  assert.equal(m[2][3], LINK + 'id=0012&k=' + b); // 앞자리 0 그대로
+  assert.deepEqual([m[3][2], m[4][2], m[5][2]].map(x => x ?? ''), ['', '', '']);
+  s.api.setup();
+  assert.deepEqual([s.rows('회원')[1][2], s.rows('회원')[2][2]], [a, b]);
+  s.rows('회원')[1][2] = '';
+  s.api.setup();
+  assert.notEqual(s.rows('회원')[1][2], a);
+  assert.match(s.rows('회원')[1][2], /^[a-hjkmnp-z2-9]{10}$/);
+  const n = server(undefined, {}); n.api.setup(); // 웹 앱 주소를 모를 때(LINK 없음)는 링크 칸 비움
+  assert.equal(n.roster(['1', '가'])[1][3] ?? '', '');
+});
+
+test('제출 서버: 로그인 - 맞으면 이름, 동의 여부, 항목. 틀리면 거절, 5번 틀리면 맞아도 막힘, 중지된 사번', () => {
+  const s = server(); s.api.setup();
+  const m = s.roster(['1234', '홍길동'], ['0012', '김철수']);
+  const me = s.post({ op: 'me', id: ' 1234 ', k: m[1][2] });
+  assert.equal(me.ok, true);
+  assert.deepEqual([me.id, me.name, me.agreed, me.keep, Object.keys(me.items), me.photo], ['1234', '홍길동', false, '1년', ['인바디', '걸음수', '혈압', '혈당'], { 걸음수: true, 혈압: true, 혈당: true }]);
+  assert.match(s.post({ op: 'me', id: '1234', k: m[2][2] }).error, /맞지 않습니다/); // 남의 코드
+  assert.match(s.post({ op: 'me', id: '9999', k: m[1][2] }).error, /맞지 않습니다/);
+  assert.match(s.post({ op: 'me', id: '', k: '' }).error, /넣어 주세요/);
+  for (let i = 0; i < 4; i++) s.post({ op: 'me', id: '0012', k: 'x' });
+  assert.equal(s.post({ op: 'me', id: '0012', k: m[2][2] }).ok, true); // 4번까지는 괜찮음
+  s.post({ op: 'me', id: '0012', k: 'x' });
+  assert.match(s.post({ op: 'me', id: '0012', k: m[2][2] }).error, /15분/);
+  s.rows('회원')[1][4] = '중지';
+  assert.match(s.post({ op: 'me', id: '1234', k: m[1][2] }).error, /중지/);
+});
+
+test('제출 서버: 동의 - 보유 기간이 비면 못 받음, 2개 모두, 동의 전에는 제출, 조회 안 됨', () => {
+  const s = server(undefined, { link: LINK }, ''); s.api.setup();
+  const k = s.roster(['1234', '홍길동'])[1][2];
+  assert.match(s.post({ op: 'agree', id: '1234', k, agree1: true, agree2: true }).error, /보유 기간/);
+  const t = server(); t.api.setup();
+  const k2 = t.roster(['1234', '홍길동'])[1][2];
+  assert.match(t.post({ op: 'add', id: '1234', k: k2, item: '인바디', date: '2026-07-01', vals: [15.6, 39.8, 84], how: 'QR' }).error, /동의가 먼저/);
+  assert.match(t.post({ op: 'mine', id: '1234', k: k2 }).error, /동의가 먼저/);
+  assert.match(t.post({ op: 'agree', id: '1234', k: k2, agree1: true, agree2: 'yes' }).error, /2개/);
+  assert.equal(t.post({ op: 'agree', id: '1234', k: k2, agree1: true, agree2: true }).ok, true);
+  assert.ok(t.rows('회원')[1][5] instanceof Date);
+  assert.equal(t.post({ op: 'me', id: '1234', k: k2 }).agreed, true);
+});
+
+test('제출 서버: 항목별 제출 - 칸, 사진 폴더, 사진 필수, 범위, 고르는 값, 선택 칸', () => {
+  const { s, me } = ready();
+  const add = x => s.post({ op: 'add', ...me, ...x });
+  assert.deepEqual(add({ item: '인바디', date: '2026-07-01 08:00', vals: [15.6, 39.8, 84], how: 'QR', qr: 'Q', photo: jpg }), { ok: true });
+  const r = s.rows('인바디')[1], f = s.files()[0];
+  assert.deepEqual(r.slice(1), ['1234', '홍길동', '2026-07-01 08:00', 15.6, 39.8, 84, 'QR', 'URL/' + f.id, 'Q']);
+  assert.equal(s.path(f.id), '/인바디 결과 제출/사진/인바디/2026-07-01 08_00 1234 홍길동.jpg');
+  assert.equal(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: 'QR' }).ok, true); // QR 은 사진 없어도
+  assert.match(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: '직접 입력' }).error, /사진/);
+  assert.match(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: '아무거나' }).error, /사진/);
+  assert.match(add({ item: '걸음수', date: '2026-07-02', vals: [8000] }).error, /사진/);
+  assert.equal(add({ item: '걸음수', date: '2026-07-02', vals: ['8000'], photo: jpg }).ok, true);
+  assert.deepEqual(s.rows('걸음수')[1].slice(1), ['1234', '홍길동', '2026-07-02', 8000, 'URL/' + s.files().at(-1).id]);
+  assert.equal(s.path(s.files().at(-1).id), '/인바디 결과 제출/사진/걸음수/2026-07-02 1234 홍길동.jpg');
+  assert.equal(add({ item: '혈압', date: '2026-07-02', vals: [128, 82, ''], photo: jpg }).ok, true); // 맥박은 선택
+  assert.deepEqual(s.rows('혈압')[1].slice(3, 7), ['2026-07-02', 128, 82, '']);
+  for (const [x, why] of [
+    [{ item: '혈압', vals: [300, 82, 70] }, /수축기.*60~260/], [{ item: '혈압', vals: [128] }, /이완기/], [{ item: '혈압', vals: [128, 82, true] }, /맥박/],
+    [{ item: '혈당', vals: ['점심', 100] }, /측정 시점/], [{ item: '혈당', vals: ['공복', 'abc'] }, /혈당/], [{ item: '걸음수', vals: [0] }, /걸음수/],
+    [{ item: '체중', vals: [70] }, /모르는 항목/], [{ item: '혈당', vals: ['공복', 100], date: '' }, /측정일/], [{ item: '혈당', vals: ['공복', 100], photo: 'x'.repeat(8000001) }, /너무 큽니다/],
+  ]) assert.match(add({ date: '2026-07-02', photo: jpg, ...x }).error, why, JSON.stringify(x).slice(0, 80));
+  assert.equal(add({ item: '혈당', date: '2026-07-02', vals: ['식후 2시간', 140], photo: jpg }).ok, true);
+  assert.equal(s.rows('혈당').length, 2);
+  assert.match(s.post({ op: '???', ...me }).error, /모르는 요청/);
+  assert.equal(s.api.doPost({ postData: { contents: 'not json' } }).ok, false);
+});
+
+test('제출 서버: 본인 기록 조회는 자기 사번 줄만 (측정일, 값), 사진 링크 빠짐', () => {
+  const { s, me, kim } = ready();
+  s.post({ op: 'agree', ...kim, agree1: true, agree2: true });
+  s.post({ op: 'add', ...me, item: '혈압', date: '2026-07-01', vals: [120, 80, 70], photo: jpg });
+  s.post({ op: 'add', ...kim, item: '혈압', date: '2026-07-01', vals: [140, 90, 75], photo: jpg });
+  s.post({ op: 'add', ...me, item: '걸음수', date: '2026-07-01', vals: [9000], photo: jpg });
+  const r = s.post({ op: 'mine', ...me });
+  assert.deepEqual(r.rows, { 인바디: [], 걸음수: [['2026-07-01', '9000']], 혈압: [['2026-07-01', '120', '80', '70']], 혈당: [] });
+  assert.deepEqual(s.post({ op: 'mine', ...kim }).rows.혈압, [['2026-07-01', '140', '90', '75']]);
+});
+
+test('제출 서버: 수식 글자 이름은 막음, 회원 탭이 없는 예전 시트는 setup 다시 하라고 알림', () => {
+  const s = server(); s.api.setup();
+  const k = s.roster(['7', '=HYPERLINK("x")'])[1][2];
+  s.post({ op: 'agree', id: '7', k, agree1: true, agree2: true });
+  s.post({ op: 'add', id: '7', k, item: '인바디', date: '2026-07-01', vals: [15, 30, 80], how: 'QR', qr: '+1' });
+  const raw = s.ss().tabs.find(t => t.name === '인바디').raw.at(-1);
+  assert.equal(raw[2], "'=HYPERLINK(\"x\")");
+  assert.equal(raw[9], "'+1");
+  assert.equal(raw[1], "'7"); // 사번, 측정일은 글자로 (앞자리 0, 날짜 바뀜 막음)
+  s.ss().tabs.shift(); // 회원 탭 지움
+  assert.match(s.post({ op: 'me', id: '7', k }).error, /setup을 다시/);
+});
+
+test('제출 서버: 예전 판 시트(내 드라이브 맨 위, 응답 탭)는 폴더로 옮겨 새 탭을 더하고 예전 줄은 그대로, 다른 프로젝트도 같은 시트', () => {
   const d = fakeDrive();
-  const old = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', COLS, ['예전 줄']]]);
-  const older = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', COLS]]);
+  const old = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', OLD, ['예전 줄']]]);
+  const older = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', OLD]]);
   older.updated = 0; // 더 오래된 중복
   const form = d.sheet('인바디 결과 제출 (응답)', d.root, [['설문지 응답 시트1', ['타임스탬프', '이름']]]); // 예전 구글 설문 응답 시트
   const pics = d.add('folder', '인바디 결과 사진', d.root.id);
-  d.add('file', 'a.jpg', pics.id);
   const s = server(d); s.api.setup();
   assert.equal(s.props.sheet, old.id);
   assert.equal(s.path(old.id), '/인바디 결과 제출/인바디 결과 제출 (응답)');
-  assert.deepEqual(s.rows(), [COLS, ['예전 줄']]);
-  assert.equal(s.props.folder, pics.id);
+  assert.deepEqual(old.tabs.map(t => t.name), ['응답', '회원', '인바디', '걸음수', '혈압', '혈당']);
+  assert.deepEqual(old.tabs[0].rows, [OLD, ['예전 줄']]);
   assert.equal(s.path(pics.id), '/인바디 결과 제출/사진');
-  assert.equal(form.parent, d.root.id); // 설문 응답 시트는 그대로
-  const s2 = server(d); s2.api.setup(); // 두 번째 프로젝트
+  assert.equal(form.parent, d.root.id);
+  const s2 = server(d); s2.api.setup();
   assert.deepEqual(s2.props, s.props);
-  s2.post(good); s.post({ ...good, name: '김' });
-  assert.deepEqual(s.rows().map(r => r[1]), ['이름', undefined, '홍길동', '김']); // 머리 줄, 예전 줄, 두 프로젝트의 제출이 한 시트에
-  assert.equal(d.items.filter(i => i.kind === 'sheet' && i.parent !== d.root.id && i.parent !== null).length, 1); // 폴더 안 시트는 하나
 });
 
 test('제출 서버: 담당자가 폴더를 지정하면 그 폴더에 따로 모음, 잘못된 주소는 setup 에서 알림', () => {
   const d = fakeDrive();
-  const s0 = server(d); s0.api.setup(); s0.post(good); // 기본 폴더에 하나
+  const s0 = server(d); s0.api.setup();
   const q = d.add('folder', '2027 1분기', d.root.id);
-  const s = server(d, { home: 'https://drive.google.com/drive/folders/' + q.id });
+  const s = server(d, { home: 'https://drive.google.com/drive/folders/' + q.id, link: LINK });
   s.api.setup();
   assert.equal(s.path(s.props.sheet), '/2027 1분기/인바디 결과 제출 (응답)');
   assert.equal(s.path(s.props.folder), '/2027 1분기/사진');
   assert.notEqual(s.props.sheet, s0.props.sheet);
-  assert.deepEqual(s.rows(), [COLS]); // 새 시트, 기본 폴더의 시트는 그대로
-  assert.equal(s0.path(s0.props.sheet), '/인바디 결과 제출/인바디 결과 제출 (응답)');
-  s.post(good);
-  assert.equal(s.path(s.files().at(-1).id), '/2027 1분기/사진/2026-07-01 08_00 홍길동.jpg');
   assert.throws(() => server(d, { home: 'abc' }).api.setup(), /모을 폴더 주소/);
   assert.match(appScript({ home: 'x"; evil(); "' }), /const HOME_URL = "x\\"; evil\(\); \\"";/); // 주소는 글자로만 들어감
+  assert.match(appScript({ link: 'a"b' }), /const LINK = "a\\"b";/);
 });
 
-test('제출 서버: 응답 탭 앞에 다른 탭을 넣어도 응답 탭에 씀', () => {
-  const s = server(); s.api.setup();
-  s.drive.find(s.props.sheet).tabs.unshift({ name: '메모', rows: [] });
-  s.post(good);
-  assert.equal(s.rows().length, 2);
+test('사번: 같은 사번은 이름이 달라도 한 사람, 동명이인은 사번으로 나눔, 표시는 이름(사번)', () => {
+  const ps = L.people([
+    R({ name: '홍길동', emp: '1234', date: '2026-07-01', pbf: '20', smm: '30', score: '70' }),
+    R({ name: '홍길동', emp: '5678', date: '2026-07-01', pbf: '25', smm: '28', score: '65' }),
+    R({ name: '홍 길동', emp: '1234', date: '2026-09-01', pbf: '18', smm: '31', score: '74' }),
+  ]);
+  assert.deepEqual(ps.map(p => [p.name, p.base.pbf, p.last?.pbf ?? null]), [['홍 길동(1234)', 20, 18], ['홍길동(5678)', 25, null]]);
 });
 
-test('제출 서버: 동의 없음, 이름 없음, 이상한 숫자, 사진 없는 직접 입력은 거절, 수식 글자는 막음', () => {
-  const s = server(); s.api.setup();
-  for (const [bad, why] of [[{ agree2: false }, /동의/], [{ name: ' ' }, /이름/], [{ pbf: 'abc' }, /숫자/], [{ score: -1 }, /숫자/], [{ date: '' }, /측정일/], [{ how: '직접 입력', photo: '' }, /사진/]]) {
-    const r = s.post({ ...good, ...bad });
-    assert.equal(r.ok, false); assert.match(r.error, why);
-  }
-  assert.equal(s.rows().length, 1);
-  assert.equal(s.post({ ...good, name: '=HYPERLINK("x")', qr: '+1' }).ok, true);
-  assert.equal(s.rows()[1][1], "'=HYPERLINK(\"x\")");
-  assert.equal(s.rows()[1][8], "'+1");
-  assert.equal(s.post({ ...good, how: '아무거나', photo: '' }).ok, false); // QR 이 아니면 직접 입력으로 보고 사진 필수
-  assert.equal(s.api.doPost({ postData: { contents: 'not json' } }).ok, false);
+test('시트 탭 표: 인바디 탭(사번 칸) -> 행, 걸음수 탭 -> 걸음수 줄 -> 달 합계', () => {
+  const r = L.sheetRows([['제출 시각', '사번', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인'],
+    ['2026-07-01 9:00', '0012', '김철수', '2026-07-01', '20', '30', '70', '직접 입력', 'https://drive.google.com/file/d/A/view', '']]);
+  assert.deepEqual([r[0].emp, r[0].name, r[0].note, r[0].photo.slice(-6)], ['0012', '김철수', '직접 입력', 'A/view']);
+  const lines = L.stepLines([['제출 시각', '사번', '이름', '측정일', '걸음수', '사진'],
+    ['t', '0012', '김 철수', '2026-07-01', '8000', 'x'], ['t', '0012', '김철수', '2026-07-03', '9,000', 'x'], ['t', '1', '이영희', '2026. 8. 2', '5000', ''], ['', '', '', '', '', '']]);
+  assert.equal(lines, '김철수(0012)\t2026-07-01\t8000\n김철수(0012)\t2026-07-03\t9,000\n이영희(1)\t2026-08-02\t5000');
+  const st = L.parseSteps(lines);
+  assert.deepEqual(st.months, [7, 8]);
+  assert.deepEqual(st.rows.map(p => [p.name, p.months[7] ?? null, p.dates.join()]), [['김철수(0012)', 17000, '7/1,7/3'], ['이영희(1)', null, '8/2']]);
+  assert.throws(() => L.stepLines([['a', 'b']]), /걸음수 탭/);
 });

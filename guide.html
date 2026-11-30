@@ -144,13 +144,13 @@ git config --global pull.rebase false</pre>
     <tr><td>lib.js</td><td>계산만: QR 글자 해석(parseIBData), 사람별 기준/최근 묶기(people), 변화 계산(change), 분기 제목, 걸음수 집계(parseSteps), 작업 파일(saveData, loadData), 설문 링크(formLink), 응답 CSV(formRows)</td></tr>
     <tr><td>qr.js</td><td>QR 글자 읽기: 안드로이드 내장 인식(readNative), jsQR(readQR 사진, readFrame 카메라 장면), ZXing(readZX). 두 페이지가 같이 씀</td></tr>
     <tr><td>test-qr.html</td><td>휴대폰 카메라 시험용 가짜 QR 페이지 (PC 화면에 띄우고 비춰 봄)</td></tr>
-    <tr><td>submit.html, submit.js</td><td>각자 휴대폰 카메라로 QR 을 비추거나 사진을 찍어 값, 결과지 사진을 담당자의 제출 서버로 보내는 제출 페이지</td></tr>
+    <tr><td>submit.html, submit.js</td><td>개인 페이지(휴대폰): 개인 링크나 사번, 개인 코드로 로그인, 동의, 인바디(카메라 QR), 걸음수, 혈압, 혈당 제출, 내 기록. 입력 칸은 서버가 준 항목 정의(ITEMS)로 만든다</td></tr>
     <tr><td>config.js</td><td>기본 제출 서버(주소에 # 이 없을 때 쓰는 웹 앱 번호)</td></tr>
     <tr><td>manager.html, manager-img/, manager.pdf</td><td>담당자 안내 (사이트 머리 오른쪽에서 받음)</td></tr>
-    <tr><td>appscript.js</td><td>담당자가 script.new 에 붙여 넣는 제출 서버 코드(Apps Script 웹 앱: 모을 폴더 안의 응답 시트, 사진 폴더)</td></tr>
-    <tr><td>lib.test.js, cases.test.js</td><td>lib.js 시험 (npm test, 29건: QR 여러 꼴, 2분기, 3분기 엑셀 숫자 재현, 날짜 꼴, CSV, 작업 파일, 설문 링크)</td></tr>
+    <tr><td>appscript.js</td><td>담당자가 Apps Script 에 붙여 넣는 제출 서버 코드(setup: 폴더, 시트 탭, 개인 코드 발급 / doPost: me, agree, add, mine). 항목과 값 범위는 ITEMS, 사진 필수는 PHOTO, 보유 기간은 KEEP</td></tr>
+    <tr><td>lib.test.js, cases.test.js, tools/gasmock.js</td><td>시험(npm test). 제출 서버 코드는 tools/gasmock.js(구글 드라이브, 시트, 캐시 흉내) 위에서 그대로 돌려 로그인, 동의, 항목별 제출, 조회를 확인</td></tr>
     <tr><td>tools/serve.js</td><td>띄워 보기용 작은 서버 (npm start)</td></tr>
-    <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR), zxing-wasm 3.1.6(QR, 내장 인식 없는 기기에서 필요할 때만 받음). 고치지 않음</td></tr>
+    <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR), zxing-wasm 3.1.6(QR, 내장 인식 없는 기기에서 필요할 때만 받음), Pico CSS 2.0.6 보라 테마(개인 페이지 모양), Pretendard 1.3.9(글꼴, 쓰는 글자 조각만 받음). 고치지 않음</td></tr>
     <tr><td>guide.html, guide-img/, guide.pdf</td><td>이 가이드 (사이트 오른쪽 위에서 받음)</td></tr>
     <tr><td>README.md, HANDOVER.md</td><td>설명, 이어 가기 기록(날짜별, 맨 위가 최신)</td></tr>
   </tbody>
@@ -169,7 +169,7 @@ git config --global pull.rebase false</pre>
     <tr><td>걸음수 입력 형식</td><td>lib.js <code>parseSteps</code>, app.js <code>// ---- 걸음수</code> 아래</td></tr>
     <tr><td>화면 글자, 모양</td><td>index.html</td></tr>
     <tr><td>다른 인바디 기종</td><td>lib.js <code>parseIBData</code> (지금은 InBody 270 만)</td></tr>
-    <tr><td>동의 문구, 시트 칸</td><td>submit.html(동의 문구), appscript.js(시트 칸, 검사). 시트 칸 이름에 이름, 측정일, 체지방률, 골격근량, 인바디점수 낱말은 남김. 서버 코드를 고치면 담당자가 다시 배포(배포 관리 -> 새 버전)</td></tr>
+    <tr><td>동의 문구, 항목, 시트 칸</td><td>동의 문구는 submit.js(login 의 a1, a2), 보유 기간은 appscript.js 의 KEEP. 항목과 값 범위는 appscript.js 의 ITEMS(시트 탭, 칸, 개인 페이지 입력 칸이 모두 여기서 나옴). 엑셀 페이지는 칸 이름(사번, 이름, 측정일, 체지방률, 골격근량, 인바디점수, 걸음수)으로 칸을 찾는다</td></tr>
     <tr><td>제출 페이지 글자, 모양</td><td>submit.html</td></tr>
   </tbody>
 </table>

@@ -54,12 +54,12 @@ export function change(b, l, rate = RATE) {
     : { pbf: diff(b.pbf, l.pbf, (x, y) => round(x - y, 1)), smm: diff(b.smm, l.smm, (x, y) => round(y - x, 1)), score: diff(b.score, l.score, (x, y) => y - x) };
 }
 
-// 사진 행들 -> 사람 행. 이름(없으면 회원번호)으로 묶고, 가장 이른 검사 = 기준, 가장 늦은 검사 = 최근. 값이 하나도 없는 행(못 읽은 사진)은 뺀다
+// 사진 행들 -> 사람 행. 사번(없으면 이름, 그것도 없으면 회원번호)으로 묶고, 가장 이른 검사 = 기준, 가장 늦은 검사 = 최근. 값이 하나도 없는 행(못 읽은 사진)은 뺀다
 export function people(rows) {
   const g = new Map();
   for (const r of rows) {
     if (num(r.pbf) == null && num(r.smm) == null && num(r.score) == null) continue;
-    const k = r.name.replace(/\s+/g, '') || r.id || rowKey(r);
+    const k = r.emp ? `#${r.emp.trim()}` : r.name.replace(/\s+/g, '') || r.id || rowKey(r);
     g.set(k, [...(g.get(k) || []), r]);
   }
   const vals = r => r && { pbf: num(r.pbf), smm: num(r.smm), score: num(r.score), date: r.date };
@@ -69,7 +69,8 @@ export function people(rows) {
       list = [...new Map(list.map(r => [normDate(r.date) || rowKey(r), r])).values()];
       list.sort((a, c) => normDate(a.date).localeCompare(normDate(c.date)));
       const base = vals(list[0]), last = list.length > 1 ? vals(list.at(-1)) : null;
-      return { name: list[0].name.trim(), id: list[0].id, base, last, d: last ? change(base, last) : null };
+      const r0 = list.at(-1), name = r0.emp ? `${r0.name.trim()}(${r0.emp.trim()})` : list[0].name.trim(); // 사번이 있으면 동명이인 구별
+      return { name, id: list[0].id, base, last, d: last ? change(base, last) : null };
     })
     .sort((a, c) => (!a.name - !c.name) || a.name.localeCompare(c.name, 'ko'));
 }
@@ -105,7 +106,7 @@ export function parseSteps(text) {
 }
 
 // ---- 작업 파일(JSON): 중간에 저장했다가 불러와 이어서 한다. 사진 자체는 넣지 않는다(값과 사진 링크만)
-const FIELDS = ['file', 'from', 'qr', 'name', 'id', 'date', 'pbf', 'smm', 'score', 'note', 'photo'];
+const FIELDS = ['file', 'from', 'qr', 'name', 'emp', 'id', 'date', 'pbf', 'smm', 'score', 'note', 'photo'];
 export const rowKey = r => r.qr || [r.file, r.name, r.id, r.date, r.pbf, r.smm, r.score].join('|');
 
 export function saveData(title, rows, steps) {
@@ -171,17 +172,19 @@ export function parseCSV(text) {
   return out;
 }
 
-// 응답 시트 CSV -> 사진 표 행. 첫 칸(제출 시각)을 파일 칸에 넣어 응답마다 다르게
-// 입력 방법, 사진(드라이브 링크), QR 확인(회원번호 지운 QR 글자) 칸은 있으면 쓴다(예전 구글 설문 응답에는 없음)
-export function formRows(text) {
-  const [head = [], ...body] = parseCSV(text.replace(/^﻿/, ''));
+// 응답 시트 CSV(인바디 탭이나 예전 응답 탭) -> 사진 표 행
+export const formRows = text => sheetRows(parseCSV(text.replace(/^\uFEFF/, '')));
+
+// 시트 표(첫 줄 = 칸 이름) -> 사진 표 행. 첫 칸(제출 시각)을 파일 칸에 넣어 응답마다 다르게
+// 사번, 입력 방법, 사진(드라이브 링크), QR 확인(회원번호 지운 QR 글자) 칸은 있으면 쓴다(예전 판, 구글 설문 응답에는 없음)
+export function sheetRows([head = [], ...body]) {
   const col = Object.fromEntries(Object.entries(FORM_KEYS).map(([k, p]) => [k, head.findIndex(h => h.includes(p))]));
   if (Object.values(col).some(i => i < 0)) throw new Error('응답 시트 CSV 가 아닙니다 (이름, 측정일, 체지방률, 골격근량, 인바디점수 칸이 있어야 합니다)');
-  const at = w => head.findIndex(h => h.includes(w)), how = at('입력 방법'), pic = at('사진'), qr = at('QR');
+  const at = w => head.findIndex(h => h.includes(w)), how = at('입력 방법'), pic = at('사진'), qr = at('QR'), emp = at('사번');
   return body.filter(r => r.some(c => c.trim())).map(r => {
     const get = i => (i >= 0 ? (r[i] ?? '').trim() : '');
     const row = {
-      file: `제출 ${r[0] ?? ''}`, qr: get(qr), id: '', photo: get(pic),
+      file: `제출 ${r[0] ?? ''}`, qr: get(qr), id: '', photo: get(pic), emp: get(emp),
       ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, get(i)])),
       date: normDate(r[col.date]),
     };
@@ -198,4 +201,12 @@ export function formRowsFromBytes(buf) {
   catch (e) {
     try { return formRows(new TextDecoder('euc-kr').decode(buf)); } catch { throw e; }
   }
+}
+
+// 시트 걸음수 탭(제출 시각, 사번, 이름, 측정일, 걸음수 ...) -> 걸음수 화면 글자 줄 "이름(사번) 날짜 걸음수"
+export function stepLines([head = [], ...body]) {
+  const at = w => head.findIndex(h => h.includes(w)), [e, n, d, s] = [at('사번'), at('이름'), at('측정일'), at('걸음수')];
+  if ([n, d, s].some(i => i < 0)) throw new Error('걸음수 탭이 아닙니다 (이름, 측정일, 걸음수 칸이 있어야 합니다)');
+  return body.filter(r => String(r[n] ?? '').trim() && String(r[d] ?? '').trim())
+    .map(r => `${String(r[n]).replace(/\s+/g, '')}${e >= 0 && String(r[e] ?? '').trim() ? `(${String(r[e]).trim()})` : ''}\t${normDate(r[d]).slice(0, 10)}\t${String(r[s] ?? '').trim()}`).join('\n');
 }

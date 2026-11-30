@@ -1,93 +1,169 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#6d3fc0">
 <!-- 값과 결과지 사진은 담당자의 제출 서버(구글 Apps Script 웹 앱)로만 보낸다. 그 밖으로의 요청은 막음 (connect-src 'self' 는 ZXing wasm 받기용) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>인바디 결과 제출</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>내 건강 기록</title>
+<!-- 화면 틀: Pico CSS 2.0.6 보라(violet) 테마, 글꼴: Pretendard 1.3.9 (둘 다 vendor/, 무료 MIT, OFL) -->
+<link rel="stylesheet" href="vendor/pico.violet.min.css">
+<link rel="stylesheet" href="vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <style>
-  :root { --blue: #0055a6; --line: #c9d3e0; --muted: #667; }
-  * { box-sizing: border-box; }
+  :root {
+    --brand: #6d3fc0; --brand-2: #9a6cf0; --brand-soft: #f3eefc; --ink: #241b35; --muted: #6b6380; --line: #e6e0f0;
+    --pico-font-family-sans-serif: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --pico-font-family: var(--pico-font-family-sans-serif);
+    --pico-border-radius: 14px;
+    --pico-primary: var(--brand); --pico-primary-background: var(--brand); --pico-primary-border: var(--brand);
+    --pico-primary-hover: #5a32a3; --pico-primary-hover-background: #5a32a3; --pico-primary-hover-border: #5a32a3;
+    --pico-primary-focus: rgba(109, 63, 192, .25);
+    --pico-spacing: .9rem;
+  }
   [hidden] { display: none !important; } /* display 를 준 요소도 hidden 이면 숨김 */
-  body { margin: 0; font: 16px/1.55 system-ui, "Malgun Gothic", sans-serif; color: #1b1f24; background: #f6f8fb; word-break: keep-all; }
-  header { padding: 14px 16px; background: var(--blue); color: #fff; }
-  header h1 { margin: 0; font-size: 19px; }
-  main { max-width: 520px; margin: 0 auto; padding: 16px; }
-  ol { padding-left: 22px; margin: 0 0 14px; }
-  .pick, .go { display: block; width: 100%; padding: 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
-  .pick { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
-  .go { background: var(--blue); color: #fff; margin-top: 14px; }
-  .go:disabled { background: #9aa8b8; cursor: default; }
-  #msg { min-height: 1.5em; margin: 10px 0; color: #b3261e; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  .card img { width: 100%; max-height: 200px; object-fit: contain; background: #eef2f7; border-radius: 6px; }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0; }
-  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
-  .field { display: block; margin-top: 8px; }
-  .field input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-weight: 600; }
-  .agree input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
-  .agree small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
-  .note { color: var(--muted); font-size: 13px; }
-  .cambtn { margin: 0 0 10px; }
-  .cam { position: relative; margin: 0 0 10px; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 70vh; }
+  /* 한글: 낱말 가운데서 줄이 바뀌지 않게, 긴 주소만 어디서든. 문장 하나는 한 줄(.s) */
+  body { background: #f7f5fb; color: var(--ink); word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
+  p, li, small, label, dd { text-wrap: pretty; }
+  h1, h2, h3, summary { text-wrap: balance; }
+  .s { display: block; }
+
+  .top { position: relative; padding: calc(env(safe-area-inset-top) + 18px) 20px 22px; color: #fff; background: linear-gradient(135deg, #5b2fb0, #8b5cf6 60%, #b07cff); }
+  .top h1 { margin: 0; color: #fff; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+  .top .user { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: .9rem; opacity: .95; }
+  .top .user:empty { display: none; }
+  .top #who:empty { display: none; }
+  .top #who { padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+  .top a { color: #fff; opacity: .85; font-size: .85rem; }
+  main.container { max-width: 560px; padding: 0 16px calc(env(safe-area-inset-bottom) + 28px); }
+
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; margin: -14px -4px 14px; padding: 5px; border-radius: 16px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(60, 30, 120, .10); }
+  .tabs button { flex: 1 1 auto; margin: 0; padding: 9px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: .95rem; font-weight: 600; box-shadow: none; }
+  .tabs button.on { background: var(--brand); color: #fff; }
+  .tabs + .msg, .tabs[hidden] + .msg { margin-top: 0; }
+
+  .msg { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--brand-soft); color: #3b2a5e; font-size: .95rem; line-height: 1.55; }
+  .msg:empty { display: none; }
+  main > :first-child:not(.tabs) { margin-top: 18px; }
+
+  article { margin: 0 0 14px; padding: 18px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(36, 27, 53, .05), 0 8px 24px rgba(60, 30, 120, .06); }
+  article h2 { margin: 0 0 6px; font-size: 1.15rem; }
+  .note { color: var(--muted); font-size: .88rem; line-height: 1.6; margin: 0 0 12px; }
+  button, [role=button] { width: 100%; font-weight: 700; }
+  .go { margin-top: 6px; padding: 14px; font-size: 1.05rem; }
+  .icon { width: 22px; height: 22px; vertical-align: -5px; margin-right: 6px; }
+
+  .steps { margin: 0 0 14px; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { position: relative; padding: 0 0 8px 34px; counter-increment: s; font-size: .95rem; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: .8rem; display: grid; place-items: center; }
+  .pick { margin-bottom: 0; }
+  #mform .pick, .item .pick { margin: 4px 0 var(--pico-spacing); }
+  .cam { position: relative; margin: 0 0 12px; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 70vh; }
   .cam video { display: block; width: 100%; height: 100%; object-fit: cover; } /* 정사각형 칸에 가운데를 채움 = readFrame 이 읽는 가운데와 같은 곳 */
-  .cam .aim { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 2000px rgba(0, 0, 0, .35); }
-  .cam .close { position: absolute; right: 8px; top: 8px; padding: 6px 12px; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .6); color: #fff; font: inherit; font-size: 14px; }
-  .cam .tip { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 14px; text-align: center; }
-  .manual { display: block; margin: 18px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
-  .manual.strong { padding: 14px; border-radius: 10px; background: #fff; border: 2px solid var(--muted); color: #1b1f24; font-weight: 600; text-decoration: none; }
-  .done { text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 14px; }
-  .done b { display: block; font-size: 22px; color: #1d7a34; margin-bottom: 6px; }
+  .cam .aim { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 16px; box-shadow: 0 0 0 2000px rgba(20, 10, 40, .45); }
+  .cam .close { position: absolute; right: 10px; top: 10px; width: auto; margin: 0; padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: .85rem; }
+  .cam .tip { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 12px; background: rgba(20, 10, 40, .6); color: #fff; font-size: .85rem; text-align: center; }
+
+  .card img, .thumb { display: block; width: 100%; max-height: 220px; object-fit: contain; background: #f1edf8; border-radius: 12px; margin: 0 0 12px; }
+  .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .vals div { padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); }
+  .vals dt { color: var(--muted); font-size: .8rem; }
+  .vals dd { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+  .vals div:first-child { grid-column: 1 / -1; }
+  .manual { display: block; margin: 14px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+  .manual.strong { padding: 13px; border-radius: 14px; background: #fff; border: 2px solid var(--brand); color: var(--brand); font-weight: 700; text-decoration: none; }
+
+  .agree { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-weight: 700; }
+  .agree input { flex: none; margin-top: 3px; }
+  [type=checkbox] { border-radius: 6px; } /* 동그라미 말고 네모 체크 */
+  .agree small { display: block; margin-top: 4px; font-weight: 400; color: var(--muted); font-size: .82rem; line-height: 1.55; }
+
+  .done { text-align: center; padding: 28px 18px; }
+  .done .ok { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: #e9f8ef; color: #1d8a4a; }
+  .done b { display: block; font-size: 1.3rem; margin-bottom: 6px; }
+  .done .go { margin-top: 18px; }
+
+  .mine h2 { display: flex; align-items: baseline; justify-content: space-between; }
+  .mine h2 small { color: var(--muted); font-weight: 500; font-size: .8rem; }
+  .mine table { margin: 0; font-size: .88rem; }
+  .mine th, .mine td { padding: 8px 6px; text-align: right; }
+  .mine th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .mine td:first-child, .mine th:first-child { text-align: left; white-space: nowrap; }
+  footer.foot { color: var(--muted); font-size: .8rem; line-height: 1.6; padding: 4px 4px 0; }
 </style>
 </head>
 <body>
-<header><h1>인바디 결과 제출</h1></header>
-<main>
-  <ol>
-    <li><b>카메라로 QR 비추기</b>를 누르고 결과지 오른쪽 QR 을 네모 안에 크게 비춥니다 (저절로 읽힘)</li>
-    <li>이름을 넣고 동의 2개를 체크한 뒤 <b>제출</b></li>
-  </ol>
-  <button class="go cambtn" id="camBtn" hidden>카메라로 QR 비추기</button>
-  <div class="cam" id="cam" hidden>
-    <video id="video" playsinline muted autoplay></video>
-    <div class="aim"></div>
-    <button class="close" id="camClose" aria-label="카메라 닫기">닫기</button>
-    <p class="tip">결과지 오른쪽 QR 을 네모 안에 크게 비추세요. 읽히면 저절로 닫힙니다.</p>
-  </div>
-  <label class="pick" id="pick"><input type="file" id="photo" accept="image/*" hidden>결과지 사진 찍기 / 고르기</label>
-  <p id="msg" role="status"></p>
-  <div class="card" id="card" hidden>
-    <img id="thumb" alt="제출할 결과지 사진" hidden>
-    <dl id="vals">
-      <dt>측정일</dt><dd id="v-date"></dd>
-      <dt>체지방률</dt><dd id="v-pbf"></dd>
-      <dt>골격근량</dt><dd id="v-smm"></dd>
-      <dt>인바디점수</dt><dd id="v-score"></dd>
-    </dl>
-    <div id="mform" hidden>
-      <p class="note">QR 을 못 읽을 때만 씁니다. 결과지 사진을 꼭 붙여 주세요(담당자가 사진과 대조합니다).</p>
-      <label class="field">결과지 사진 (필수)<input type="file" id="mphoto" accept="image/*"></label>
-      <label class="field">측정일<input type="date" id="m-date"></label>
-      <label class="field">체지방률(%)<input id="m-pbf" inputmode="decimal" placeholder="예: 22.5"></label>
-      <label class="field">골격근량(kg)<input id="m-smm" inputmode="decimal" placeholder="예: 31.8"></label>
-      <label class="field">인바디점수<input id="m-score" inputmode="numeric" placeholder="예: 75"></label>
-    </div>
-    <label class="field">이름<input id="name" autocomplete="name" placeholder="홍길동"></label>
-    <label class="agree"><input type="checkbox" id="agree1"><span>개인정보 수집, 이용 동의 (필수)<small>수집 항목: 이름, 측정일, 결과지 사진(회원번호가 보일 수 있음) / 목적: 분기별 인바디 변화 집계와 확인 / 보유 기간: <span class="keep">분기 결과 정리 후 삭제</span></small></span></label>
-    <label class="agree"><input type="checkbox" id="agree2"><span>민감정보(건강정보) 처리 동의 (필수)<small>처리 항목: 체지방률, 골격근량, 인바디점수 / 목적: 분기별 인바디 변화 집계와 확인 / 보유 기간: <span class="keep">분기 결과 정리 후 삭제</span></small></span></label>
-    <p class="note">동의하지 않을 수 있으며, 그 경우 제출되지 않고 집계에서 빠집니다.</p>
-    <button class="go" id="go" disabled>제출</button>
-  </div>
-  <div class="done" id="done" hidden>
+<header class="top">
+  <h1><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>내 건강 기록</h1>
+  <div class="user"><span id="who"></span><a href="#" id="logout" hidden>로그아웃</a></div>
+</header>
+<main class="container">
+  <nav class="tabs" id="tabs" hidden></nav>
+  <p id="msg" class="msg" role="status"></p>
+
+  <article id="login" hidden>
+    <h2>로그인</h2>
+    <p class="note"><span class="s">담당자가 보내 준 개인 링크로 열면 저절로 로그인됩니다.</span><span class="s">링크가 없으면 사번과 개인 코드를 넣으세요.</span></p>
+    <form>
+      <label>사번<input id="l-id" autocomplete="username" inputmode="text"></label>
+      <label>개인 코드<input id="l-k" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <button class="go" id="l-go">로그인</button>
+    </form>
+  </article>
+
+  <article id="agreeBox" hidden>
+    <h2>처음 한 번, 동의</h2>
+    <label class="agree"><input type="checkbox" id="agree1"><span>개인정보 수집, 이용 동의 (필수)<small id="a1"></small></span></label>
+    <label class="agree"><input type="checkbox" id="agree2"><span>민감정보(건강정보) 처리 동의 (필수)<small id="a2"></small></span></label>
+    <p class="note">동의하지 않을 수 있으며, 그 경우 기록을 내거나 볼 수 없습니다.</p>
+    <button class="go" id="a-go" disabled>동의하고 시작</button>
+  </article>
+
+  <section data-tab="인바디" hidden>
+    <article>
+      <ol class="steps">
+        <li><b>카메라로 QR 비추기</b>를 누르고 결과지 오른쪽 QR을 네모 안에 크게 비춥니다.<span class="s">저절로 읽힙니다.</span></li>
+        <li>읽은 값을 보고 <b>제출</b>을 누릅니다.</li>
+      </ol>
+      <button class="go cambtn" id="camBtn" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>카메라로 QR 비추기</button>
+      <div class="cam" id="cam" hidden>
+        <video id="video" playsinline muted autoplay></video>
+        <div class="aim"></div>
+        <button class="close" id="camClose" aria-label="카메라 닫기">닫기</button>
+        <p class="tip"><span class="s">결과지 오른쪽 QR을 네모 안에 크게 비추세요.</span><span class="s">읽히면 저절로 닫힙니다.</span></p>
+      </div>
+      <label class="pick outline" id="pick" role="button"><input type="file" id="photo" accept="image/*" hidden>결과지 사진 찍기 / 고르기</label>
+    </article>
+    <article class="card" id="card" hidden>
+      <img id="thumb" alt="제출할 결과지 사진" hidden>
+      <dl class="vals" id="vals">
+        <div><dt>측정일</dt><dd id="v-date"></dd></div>
+        <div><dt>체지방률</dt><dd id="v-pbf"></dd></div>
+        <div><dt>골격근량</dt><dd id="v-smm"></dd></div>
+        <div><dt>인바디점수</dt><dd id="v-score"></dd></div>
+      </dl>
+      <div id="mform" hidden>
+        <p class="note"><span class="s">QR을 못 읽을 때만 씁니다.</span><span class="s">결과지 사진을 꼭 붙여 주세요.</span><span class="s">담당자가 사진과 대조합니다.</span></p>
+        <label class="pick outline" role="button">결과지 사진 찍기 / 고르기 (필수)<input type="file" id="mphoto" accept="image/*" hidden></label>
+        <label>측정일<input type="date" id="m-date"></label>
+        <label>체지방률(%)<input id="m-pbf" inputmode="decimal" placeholder="예: 22.5"></label>
+        <label>골격근량(kg)<input id="m-smm" inputmode="decimal" placeholder="예: 31.8"></label>
+        <label>인바디점수<input id="m-score" inputmode="numeric" placeholder="예: 75"></label>
+      </div>
+      <button class="go" id="go" disabled>제출</button>
+    </article>
+    <a id="manual" class="manual" href="#">사진을 못 찍거나 QR이 계속 안 읽히면 직접 입력해서 제출</a>
+  </section>
+  <div id="forms"></div>
+  <section data-tab="내 기록" class="mine" id="mine" hidden></section>
+  <article class="done" id="done" hidden>
+    <div class="ok"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <b>제출되었습니다</b>
-    <span>담당자에게 값과 결과지 사진이 전달되었습니다.</span>
-    <button class="go" id="again">다른 결과 제출하기</button>
-  </div>
-  <a id="manual" class="manual" href="#" hidden>사진을 못 찍거나 QR 이 계속 안 읽히면 직접 입력해서 제출</a>
-  <p class="note">결과지 사진과 값은 담당자의 구글 드라이브, 시트로만 보내집니다. 회원번호(전화번호)는 값으로 보내지 않습니다(사진에는 보일 수 있음).</p>
+    <span class="s">담당자에게 값과 사진이 전달되었습니다.</span><span class="s">내 기록에서 볼 수 있습니다.</span>
+    <button class="go" id="again">하나 더 제출하기</button>
+  </article>
+  <footer class="foot"><span class="s">값과 사진은 담당자의 구글 드라이브, 시트로만 보내집니다.</span><span class="s">인바디 회원번호(전화번호)는 값으로 보내지 않습니다.</span><span class="s">결과지 사진에는 보일 수 있습니다.</span></footer>
 </main>
 <script src="vendor/jsQR.js"></script>
 <script type="module" src="submit.js"></script>

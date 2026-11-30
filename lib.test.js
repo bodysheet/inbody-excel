@@ -44,7 +44,7 @@ test('작업 파일 저장, 불러오기', () => {
   const d = loadData(saveData('3분기(7월~9월)', rows, '김 4/3'));
   assert.equal(d.title, '3분기(7월~9월)');
   assert.equal(d.steps, '김 4/3');
-  assert.deepEqual(d.rows[0], { file: 'a.jpg', from: 'QR', qr: 'Q1', name: '김', id: '010', date: '2026-07-01 08:00', pbf: '25', smm: '30', score: '70', note: '', photo: '' }); // url(올린 사진)은 안 들어감
+  assert.deepEqual(d.rows[0], { file: 'a.jpg', from: 'QR', qr: 'Q1', name: '김', emp: '', id: '010', date: '2026-07-01 08:00', pbf: '25', smm: '30', score: '70', note: '', photo: '' }); // url(올린 사진)은 안 들어감
   assert.equal(rowKey(d.rows[0]), 'Q1');
   assert.throws(() => loadData('{"rows":[]}'), /작업 파일/);
   assert.throws(() => loadData('not json'));
