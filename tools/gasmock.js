@@ -29,12 +29,13 @@ export function server(drive = fakeDrive(), opt = { link: LINK }, keep = '1년')
   const put = v => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v); // 시트처럼 앞 ' 는 글자 표시
   const tab = (ss, t) => {
     const touch = () => { ss.updated = d.items.length + 1000; };
+    const set = (r, c, vals) => { vals.forEach((row, i) => { while (t.rows.length < r + i) t.rows.push([]); row.forEach((v, j) => { t.rows[r - 1 + i][c - 1 + j] = put(v); }); }); touch(); };
     const at = (r, c) => ({ setValue: v => { while (t.rows.length < r) t.rows.push([]); t.rows[r - 1][c - 1] = put(v); touch(); }, getValues: () => [[t.rows[r - 1]?.[c - 1] ?? '']] });
     return {
-      setName: nm => ((t.name = nm), tab(ss, t)), setFrozenRows() {},
+      _t: t, setName: nm => ((t.name = nm), tab(ss, t)), setFrozenRows() {},
       appendRow: r => { (t.raw ??= []).push(r); t.rows.push(r.map(put)); touch(); }, // raw: 서버가 넘긴 그대로
       getLastRow: () => t.rows.length,
-      getRange: (r, c, nr, nc) => typeof r === 'string' ? { setNumberFormat() {} } : nc ? { getValues: () => [Array.from({ length: nc }, (_, k) => t.rows[r - 1]?.[c - 1 + k] ?? '')] } : at(r, c),
+      getRange: (r, c, nr, nc) => typeof r === 'string' ? { setNumberFormat() {} } : nc ? { getValues: () => [Array.from({ length: nc }, (_, k) => t.rows[r - 1]?.[c - 1 + k] ?? '')], setValues: v => set(r, c, v) } : at(r, c),
       getDataRange: () => {
         const w = Math.max(1, ...t.rows.map(x => x.length)), v = t.rows.map(x => Array.from({ length: w }, (_, k) => x[k] ?? ''));
         return { getValues: () => v, getDisplayValues: () => v.map(x => x.map(c => (c instanceof Date ? 'DATE' : String(c)))) };
@@ -43,7 +44,8 @@ export function server(drive = fakeDrive(), opt = { link: LINK }, keep = '1년')
   };
   const book = it => ({ getId: () => it.id, getUrl: () => 'URL/' + it.id, getSheets: () => it.tabs.map(t => tab(it, t)),
     getSheetByName: nm => { const t = it.tabs.find(x => x.name === nm); return t ? tab(it, t) : null; },
-    insertSheet: nm => { const t = { name: nm, rows: [] }; it.tabs.push(t); return tab(it, t); } });
+    insertSheet: nm => { const t = { name: nm, rows: [] }; it.tabs.push(t); return tab(it, t); },
+    deleteSheet: w => { it.tabs.splice(it.tabs.indexOf(w._t), 1); } });
   const must = (id, kind) => { const it = d.find(id); if (!it || (kind && it.kind !== kind)) throw new Error('없음 ' + id); return it; };
   const g = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperties: o => Object.assign(props, o) }) },
@@ -59,9 +61,10 @@ export function server(drive = fakeDrive(), opt = { link: LINK }, keep = '1년')
   const api = new Function(...Object.keys(g), code + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
   const post = x => api.doPost({ postData: { contents: JSON.stringify(x) } });
   const ss = () => d.find(props.sheet);
-  const rows = (t = '인바디') => ss().tabs.find(x => x.name === t).rows;
+  const ms = () => d.find(props.members); // 회원 명단 파일
+  const rows = (t = '인바디') => (t === '회원' ? ms() : ss()).tabs.find(x => x.name === t).rows;
   const roster = (...list) => { rows('회원').push(...list.map(r => [...r])); api.setup(); return rows('회원'); };
   const files = () => d.items.filter(i => i.kind === 'file');
   const path = id => { const it = d.find(id); return it.parent ? path(it.parent) + '/' + it.name : ''; };
-  return { api, post, rows, roster, files, props, drive: d, path, ss, cache };
+  return { api, post, rows, roster, files, props, drive: d, path, ss, ms, cache };
 }

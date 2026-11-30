@@ -203,13 +203,15 @@ function ready(s = server()) {
   return { s, me, kim };
 }
 
-test('제출 서버: setup -> 한 폴더 안에 시트(회원, 인바디, 걸음수, 혈압, 혈당 탭)와 사진 폴더, 두 번 해도 그대로', () => {
+test('제출 서버: setup -> 한 폴더 안에 회원 명단 파일, 제출 기록 시트(인바디, 걸음수, 혈압, 혈당 탭), 사진 폴더, 두 번 해도 그대로', () => {
   const s = server();
   assert.equal(s.post({ op: 'me', id: '1', k: '2' }).ok, false); // setup 전
   s.api.setup();
   assert.equal(s.path(s.props.sheet), '/인바디 결과 제출/인바디 결과 제출 (응답)');
   assert.equal(s.path(s.props.folder), '/인바디 결과 제출/사진');
-  assert.deepEqual(s.ss().tabs.map(t => t.name), ['회원', '인바디', '걸음수', '혈압', '혈당']);
+  assert.equal(s.path(s.props.members), '/인바디 결과 제출/회원 명단');
+  assert.deepEqual(s.ss().tabs.map(t => t.name), ['인바디', '걸음수', '혈압', '혈당']); // 기록 시트에는 회원 탭 없음
+  assert.deepEqual(s.ms().tabs.map(t => t.name), ['회원']);
   assert.deepEqual(s.rows('회원'), [MEMBER]);
   assert.deepEqual(s.rows('인바디')[0], ['제출 시각', '사번', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인']);
   assert.deepEqual(s.rows('혈압')[0], ['제출 시각', '사번', '이름', '측정일', '수축기(mmHg)', '이완기(mmHg)', '맥박(회/분)', '사진']);
@@ -218,7 +220,8 @@ test('제출 서버: setup -> 한 폴더 안에 시트(회원, 인바디, 걸음
   s.api.setup();
   assert.equal(s.drive.items.length, count);
   assert.deepEqual(s.props, before);
-  assert.equal(s.ss().tabs.length, 5);
+  assert.equal(s.ss().tabs.length, 4);
+  assert.equal(s.ms().tabs.length, 1);
 });
 
 test('제출 서버: 회원 탭 -> 개인 코드(10자, 헷갈리는 글자 없음)와 개인 링크, 같은 사번 뒤 줄은 건너뜀, 다시 해도 코드 그대로, 지우면 재발급', () => {
@@ -318,7 +321,7 @@ test('제출 서버: 수식 글자 이름은 막음, 회원 탭이 없는 예전
   assert.equal(raw[2], "'=HYPERLINK(\"x\")");
   assert.equal(raw[9], "'+1");
   assert.equal(raw[1], "'7"); // 사번, 측정일은 글자로 (앞자리 0, 날짜 바뀜 막음)
-  s.ss().tabs.shift(); // 회원 탭 지움
+  delete s.props.members; // 회원 명단을 모르는 예전 판 설정
   assert.match(s.post({ op: 'me', id: '7', k }).error, /setup을 다시/);
 });
 
@@ -332,7 +335,7 @@ test('제출 서버: 예전 판 시트(내 드라이브 맨 위, 응답 탭)는 
   const s = server(d); s.api.setup();
   assert.equal(s.props.sheet, old.id);
   assert.equal(s.path(old.id), '/인바디 결과 제출/인바디 결과 제출 (응답)');
-  assert.deepEqual(old.tabs.map(t => t.name), ['응답', '회원', '인바디', '걸음수', '혈압', '혈당']);
+  assert.deepEqual(old.tabs.map(t => t.name), ['응답', '인바디', '걸음수', '혈압', '혈당']);
   assert.deepEqual(old.tabs[0].rows, [OLD, ['예전 줄']]);
   assert.equal(s.path(pics.id), '/인바디 결과 제출/사진');
   assert.equal(form.parent, d.root.id);
@@ -391,4 +394,30 @@ test('혈압, 혈당: 시트 탭 -> 사람, 달마다 횟수와 평균 (빈 맥�
 
 test('제출 서버 코드: 맨 위 함수가 setup (Apps Script 함수 칸은 맨 위 함수가 처음에 골라져 있어 그냥 실행해도 setup)', () => {
   assert.equal(/^function (\w+)/m.exec(appScript())[1], 'setup');
+});
+
+test('제출 서버: 예전 판 기록 시트의 회원 탭은 회원 명단 파일로 옮기고 지움 (코드, 동의 그대로 로그인), 빈 탭은 그냥 지움, 양쪽에 명단이 있으면 남기고 알림', () => {
+  const d = fakeDrive();
+  const home = d.add('folder', '인바디 결과 제출', d.root.id);
+  const when = new Date(2026, 10, 30);
+  const book = d.sheet('인바디 결과 제출 (응답)', home, [['회원', MEMBER, ['0012', '김철수', 'abcdefghjk', 'L', '', when], ['1234', '홍길동', 'mnpqrstuvw', 'L2', '중지', '']], ['인바디', ['제출 시각', '사번']]]);
+  const s = server(d); s.api.setup();
+  assert.equal(s.props.sheet, book.id);
+  assert.deepEqual(book.tabs.map(t => t.name), ['인바디', '걸음수', '혈압', '혈당']);
+  const m = s.rows('회원');
+  assert.deepEqual(m.slice(1).map(r => r.slice(0, 3).concat(r[4])), [['0012', '김철수', 'abcdefghjk', ''], ['1234', '홍길동', 'mnpqrstuvw', '중지']]);
+  assert.equal(m[1][5], when);
+  const me = s.post({ op: 'me', id: '0012', k: 'abcdefghjk' });
+  assert.deepEqual([me.ok, me.name, me.agreed], [true, '김철수', true]);
+  // 빈 회원 탭은 그냥 지움
+  const d2 = fakeDrive(), b2 = d2.sheet('인바디 결과 제출 (응답)', d2.root, [['회원', MEMBER], ['인바디', ['제출 시각']]]);
+  const s2 = server(d2); s2.api.setup();
+  assert.deepEqual(b2.tabs.map(t => t.name), ['인바디', '걸음수', '혈압', '혈당']);
+  assert.deepEqual(s2.rows('회원'), [MEMBER]);
+  // 회원 명단 파일에 이미 사람이 있으면 옮기지 않고 예전 탭을 남김
+  s2.roster(['9', '가']);
+  b2.tabs.unshift({ name: '회원', rows: [MEMBER, ['8', '나']] });
+  s2.api.setup();
+  assert.equal(b2.tabs[0].name, '회원');
+  assert.deepEqual(s2.rows('회원').slice(1).map(r => r[0]), ['9']);
 });
