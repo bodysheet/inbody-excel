@@ -57,7 +57,7 @@
   .hl { outline: 3px solid #e53935; outline-offset: 3px; border-radius: 8px; } /* 이 페이지에서 할 일 */
   #appUrl, #homeUrl { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; max-width: 100%; }
   .shots { display: flex; flex-wrap: wrap; gap: 12px; } .shots:empty { display: none; }
-  .shots figure { margin: 0; flex: 1 1 320px; max-width: 560px; } .shots img { width: 100%; border: 1px solid var(--line); border-radius: 10px; display: block; }
+  .shots figure { margin: 0; flex: 1 1 320px; max-width: 560px; } .shots figure.wide { flex-basis: 100%; max-width: 100%; } .shots img { width: 100%; border: 1px solid var(--line); border-radius: 10px; display: block; }
   .shots figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
   details.other { margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } details.other summary { cursor: pointer; color: var(--muted); }
 </style>
@@ -102,17 +102,17 @@
           <li>코드 칸을 누르고 <span class="ui">Ctrl+A</span> -&gt; <span class="ui">Delete</span> (있던 글자 지우기) -&gt; <span class="ui">Ctrl+V</span> (붙여 넣기)</li>
           <li>맨 끝 줄이 '---- 코드 끝' 인지 보고 <span class="ui">Ctrl+S</span> (저장)</li>
         </ul>
-        <div class="shots" data-step="3"></div>
+        <div class="shots" data-step="3"><figure class="wide"><img src="setup-img/s3_paste.png" loading="lazy" alt="① 맨 끝 줄이 '---- 코드 끝' 인지 확인 ② 저장(Ctrl+S)"><figcaption>① 맨 끝 줄이 '---- 코드 끝' 인지 확인 ② 저장(Ctrl+S)</figcaption></figure></div>
       </div></div>
 
       <div class="stp"><b class="no">4</b><div>
         <h3>setup 실행</h3>
         <ul class="do">
           <li>위쪽 함수 칸이 <span class="ui">setup</span> 인지 보고 <span class="ui">▷ 실행</span></li>
-          <li>처음 한 번 권한을 묻습니다: <span class="ui">권한 검토</span> -&gt; 내 계정 -&gt; "Google에서 확인하지 않은 앱" 화면에서 <span class="ui">고급</span> -&gt; <span class="ui">...(으)로 이동(안전하지 않음)</span> -&gt; <span class="ui">허용</span></li>
+          <li>처음 한 번 권한을 묻습니다: <span class="ui">권한 검토</span> -&gt; 내 계정 -&gt; "Google에서 확인하지 않은 앱" 화면에서 <span class="ui">고급 설정 보기</span> -&gt; <span class="ui">...(으)로 이동(안전하지 않음)</span> -&gt; <span class="ui">모두 선택</span> 체크 -&gt; <span class="ui">계속</span></li>
           <li>아래 실행 로그에 '회원 명단 ...' 줄이 나오면 끝입니다. 드라이브에 <b>인바디 결과 제출</b> 폴더가 생기고 그 안에 <b>회원 명단</b>, <b>인바디 결과 제출 (응답)</b>, <b>사진</b> 이 있습니다</li>
         </ul>
-        <div class="shots" data-step="4"></div>
+        <div class="shots" data-step="4"><figure><img src="setup-img/s4_run.png" loading="lazy" alt="① 함수 칸이 setup 인지 확인 ② 실행"><figcaption>① 함수 칸이 setup 인지 확인 ② 실행</figcaption></figure><figure class=""><img src="setup-img/s4_auth1.png" loading="lazy" alt="③ 승인 필요 창: 권한 검토"><figcaption>③ 승인 필요 창: 권한 검토</figcaption></figure><figure class=""><img src="setup-img/s4_auth2.png" loading="lazy" alt="④ 고급 설정 보기 ⑤ ...(으)로 이동(안전하지 않음)"><figcaption>④ 고급 설정 보기 ⑤ ...(으)로 이동(안전하지 않음)</figcaption></figure><figure class=""><img src="setup-img/s4_auth3.png" loading="lazy" alt="⑥ 모두 선택 ⑦ 계속"><figcaption>⑥ 모두 선택 ⑦ 계속</figcaption></figure><figure class="wide"><img src="setup-img/s4_log.png" loading="lazy" alt="⑧ 실행 로그에 실행이 완료됨"><figcaption>⑧ 실행 로그에 실행이 완료됨</figcaption></figure></div>
       </div></div>
 
       <div class="stp"><b class="no">5</b><div>
