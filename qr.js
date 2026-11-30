@@ -61,3 +61,12 @@ export async function readQR(file) {
     return null;
   } finally { done(); }
 }
+
+// 카메라 한 장면 읽기: 부를 때마다 방법을 하나씩 돌아가며 써서 한 번에 짧게 (가운데 70% 확대, 전체, 가운데 45% 더 확대, 명암 늘린 가운데)
+// 카메라는 1초에 여러 번 부르므로 여러 장면에 걸쳐 모든 방법을 써 보게 된다
+export function readFrame(src, W, H, n) {
+  const k = n % 4, m = Math.min(W, H);
+  if (k === 1) return scan(pixels(src, 0, 0, W, H, Math.min(1, 1280 / Math.max(W, H))));
+  const s = m * (k === 2 ? 0.45 : 0.7), px = pixels(src, (W - s) / 2, (H - s) / 2, s, s, 900 / s);
+  return k === 3 ? scan(stretch(px), 'attemptBoth') : scan(px);
+}

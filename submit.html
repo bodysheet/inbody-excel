@@ -28,6 +28,12 @@
   label.name { display: block; margin-top: 6px; }
   label.name input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
   .note { color: var(--muted); font-size: 13px; }
+  .cambtn { margin: 0 0 10px; }
+  .cam { position: relative; margin: 0 0 10px; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 70vh; }
+  .cam video { display: block; width: 100%; height: 100%; object-fit: cover; } /* 정사각형 칸에 가운데를 채움 = readFrame 이 읽는 가운데와 같은 곳 */
+  .cam .aim { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 2000px rgba(0, 0, 0, .35); }
+  .cam .close { position: absolute; right: 8px; top: 8px; padding: 6px 12px; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .6); color: #fff; font: inherit; font-size: 14px; }
+  .cam .tip { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 14px; text-align: center; }
   .manual { display: block; margin: 18px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
   .manual.strong { padding: 14px; border-radius: 10px; background: #fff; border: 2px solid var(--muted); color: #1b1f24; font-weight: 600; text-decoration: none; }
 </style>
@@ -36,10 +42,17 @@
 <header><h1>인바디 결과 제출</h1></header>
 <main>
   <ol>
-    <li>결과지 오른쪽 <b>QR 이 화면에 크게</b> 나오게 가까이 찍거나 사진을 고릅니다 (흔들림, 빛 반사 없이)</li>
+    <li><b>카메라로 QR 비추기</b>를 누르고 결과지 오른쪽 QR 을 네모 안에 크게 비춥니다 (저절로 읽힘)</li>
     <li>이름을 넣고 <b>설문으로 보내기</b></li>
     <li>설문에서 동의를 체크하고 제출합니다</li>
   </ol>
+  <button class="go cambtn" id="camBtn" hidden>카메라로 QR 비추기</button>
+  <div class="cam" id="cam" hidden>
+    <video id="video" playsinline muted autoplay></video>
+    <div class="aim"></div>
+    <button class="close" id="camClose" aria-label="카메라 닫기">닫기</button>
+    <p class="tip">결과지 오른쪽 QR 을 네모 안에 크게 비추세요. 읽히면 저절로 닫힙니다.</p>
+  </div>
   <label class="pick"><input type="file" id="photo" accept="image/*" hidden>결과지 사진 찍기 / 고르기</label>
   <p id="msg" role="status"></p>
   <div class="card" id="card" hidden>
