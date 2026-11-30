@@ -11,6 +11,8 @@ export function fakeDrive() {
   const sheet = (name, parent, tabs) => add('sheet', name, parent.id, { tabs: tabs.map(([t, ...rows]) => ({ name: t, rows })) });
   return { items, root, add, sheet, find: id => items.find(i => i.id === id) };
 }
+// 사진 달 폴더 이름 (시험 PC 시간대 기준, yyyy-MM)
+export const ym = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const LINK = 'https://site/submit.html#app=APP&';
 export function server(drive = fakeDrive(), opt = { link: LINK }, keep = '1년') {
   const props = {}, cache = {}, d = drive;
@@ -48,11 +50,12 @@ export function server(drive = fakeDrive(), opt = { link: LINK }, keep = '1년')
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) },
     SpreadsheetApp: { create: nm => book(d.sheet(nm, d.root, [['시트1']])), openById: id => book(must(id, 'sheet')) },
     DriveApp: { getRootFolder: () => folder(d.root), getFolderById: id => folder(must(id, 'folder')), getFileById: id => base(must(id)), createFolder: nm => folder(d.add('folder', nm, d.root.id)) },
-    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }), getUuid: () => randomUUID() },
+    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }), getUuid: () => randomUUID(), formatDate: d => ym(d) },
+    Session: { getScriptTimeZone: () => 'Asia/Seoul' },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
     console: { log() {} },
   };
-  const code = appScript(opt).replace("const KEEP = '';", `const KEEP = ${JSON.stringify(keep)};`);
+  const code = appScript(opt).replace(/const KEEP = '[^']*';/, `const KEEP = ${JSON.stringify(keep)};`);
   const api = new Function(...Object.keys(g), code + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
   const post = x => api.doPost({ postData: { contents: JSON.stringify(x) } });
   const ss = () => d.find(props.sheet);

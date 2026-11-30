@@ -11,7 +11,7 @@ export function appScript({ home = '', link = '' } = {}) {
 // 4) 시트의 회원 탭에 사번, 이름을 넣거나 고친 뒤 setup을 다시 실행하면 개인 코드와 개인 링크가 채워짐 (재발급: 개인 코드 칸을 지우고 setup)
 const HOME_URL = ${JSON.stringify(home)}; // 모을 폴더 주소(드라이브 폴더 링크). 비우면 내 드라이브의 '인바디 결과 제출' 폴더
 const LINK = ${JSON.stringify(link)}; // 개인 링크 앞부분 (엑셀 페이지가 넣음)
-const KEEP = ''; // 보유 기간 (동의 문구에 보임). 비어 있으면 동의를 받지 않아 아무도 제출할 수 없음. 고친 뒤 저장하고 배포 관리 -> 새 버전
+const KEEP = '1년'; // 보유 기간 (동의 문구에 보임). 비우면 동의를 받지 않아 아무도 제출할 수 없음. 고친 뒤 저장하고 배포 관리 -> 새 버전
 const PHOTO = { 걸음수: true, 혈압: true, 혈당: true }; // 사진 필수(true) / 선택(false). 인바디는 QR을 못 읽어 직접 입력할 때만 필수
 // 항목: 탭 이름 -> 값 칸 [이름, 최소, 최대, '선택'(비워도 됨)] 또는 [이름, [고르는 값]]
 const ITEMS = {
@@ -112,7 +112,7 @@ function who(ss, d) {
   throw new Error('사번이나 개인 코드가 맞지 않습니다');
 }
 
-// 기록 한 줄 + 사진(사진 폴더 안 항목별 폴더). 값은 항목 칸 정의로 검사
+// 기록 한 줄 + 사진(사진 폴더 안 제출한 달 폴더, 그 안 항목별 폴더: 사진/2026-11/혈압 -> 달마다 통째로 지우기 쉽게). 값은 항목 칸 정의로 검사
 function add(ss, props, me, d) {
   const tab = String(d.item || ''), fields = ITEMS[tab];
   if (!fields) throw new Error('모르는 항목입니다');
@@ -132,7 +132,8 @@ function add(ss, props, me, d) {
   if (photo.length > 8000000) throw new Error('사진이 너무 큽니다');
   let link = '';
   if (photo) {
-    const top = DriveApp.getFolderById(props.getProperty('folder')), dir = first(top.getFoldersByName(tab)) || top.createFolder(tab);
+    const top = DriveApp.getFolderById(props.getProperty('folder')), ym = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+    const month = first(top.getFoldersByName(ym)) || top.createFolder(ym), dir = first(month.getFoldersByName(tab)) || month.createFolder(tab);
     const fname = (date + ' ' + me.id + ' ' + me.name + '.jpg').replace(/[/:*?"<>|]/g, '_');
     link = dir.createFile(Utilities.newBlob(Utilities.base64Decode(photo), 'image/jpeg', fname)).getUrl();
   }

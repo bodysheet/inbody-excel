@@ -1,4 +1,4 @@
-import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec, sheetRows, stepLines, normDate } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec, sheetRows, stepLines, normDate, VITALS, vitalRecs, monthAvg } from './lib.js';
 import { readQR } from './qr.js';
 import { appScript } from './appscript.js';
 
@@ -49,7 +49,8 @@ async function add(files) {
         const t = await sheetTabs(file), got = [];
         for (const n of ['인바디', '응답']) if (t[n]?.length > 1) { merge({ rows: sheetRows(t[n]) }); got.push(n); }
         if (t.걸음수?.length > 1) { merge({ steps: stepLines(t.걸음수) }); got.push('걸음수'); }
-        if (!got.length) throw new Error('인바디, 걸음수 기록이 있는 시트가 아닙니다');
+        for (const k of ['혈압', '혈당']) if (t[k]?.length > 1) { addVitals(k, vitalRecs(t[k], k)); got.push(k); }
+        if (!got.length) throw new Error('인바디, 걸음수, 혈압, 혈당 기록이 있는 시트가 아닙니다');
         continue;
       }
       if (kind(file) === 'other') throw new Error('사진, 작업 파일(JSON), 응답 시트(CSV, 엑셀)만 넣을 수 있습니다');
@@ -164,7 +165,7 @@ const sign = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 // 기간: 시트에 여러 분기가 쌓이므로 엑셀에 넣을 측정일 범위 (비우면 전부)
 const inPeriod = d => { const t = normDate(d).slice(0, 10), a = $('#from').value, b = $('#to').value; return (!a || t >= a) && (!b || t <= b); };
 const picked = () => rows.filter(r => inPeriod(r.date));
-$('#from').oninput = $('#to').oninput = () => { renderPeople(); $('#stepText').oninput(); };
+$('#from').oninput = $('#to').oninput = () => { renderPeople(); $('#stepText').oninput(); renderVitals(); };
 
 function renderPeople() {
   if (!$('#title').dataset.touched) $('#title').value = quarterTitle(picked().map(r => r.date));
@@ -234,4 +235,33 @@ $('#stepXlsx').onclick = () => {
   for (let c = nm + 2; c <= nm + 1 + nd; c++) ws.getColumn(c).alignment = { horizontal: 'right' };
   grid(ws, 1, ws.rowCount, nm + 1 + nd);
   save(wb, '걸음수.xlsx');
+};
+
+// ---- 혈압, 혈당: 시트 엑셀의 혈압, 혈당 탭 -> 사람, 달마다 횟수와 평균 (위 기간으로 거름). 같은 파일을 두 번 놓아도 겹치지 않음
+// shortcut: 작업 저장(JSON)에는 들어가지 않음, 이어 할 때는 시트 엑셀을 다시 놓는다
+const vit = { 혈압: [], 혈당: [] }, vitSeen = new Set();
+function addVitals(kind, recs) {
+  for (const r of recs) { const k = kind + JSON.stringify(r); if (!vitSeen.has(k)) { vitSeen.add(k); vit[kind].push(r); } }
+  renderVitals();
+}
+const vHead = kind => ['이름(사번)', '달', '횟수', ...VITALS[kind].map(c => `${c.replace(/\(.*\)$/, '')} 평균`)];
+const vRows = kind => monthAvg(vit[kind].filter(r => inPeriod(r.date)), VITALS[kind]).map(o => [o.name, o.month, o.n, ...o.avg]);
+function renderVitals() {
+  for (const [kind, id] of [['혈압', '#bpTable'], ['혈당', '#glTable']]) {
+    const rs = vRows(kind);
+    $(id).innerHTML = !rs.length ? '' : `<tr>${vHead(kind).map(h => `<th>${h}</th>`).join('')}</tr>` +
+      rs.map(r => `<tr>${r.map((v, j) => `<td class="${j < 2 ? 'l' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('');
+  }
+  $('#vitalXlsx').disabled = !vRows('혈압').length && !vRows('혈당').length;
+}
+$('#vitalXlsx').onclick = () => {
+  const wb = new ExcelJS.Workbook();
+  for (const kind of ['혈압', '혈당']) {
+    const ws = wb.addWorksheet(kind), head = vHead(kind);
+    ws.columns = head.map((_, j) => ({ width: j ? 12 : 16 }));
+    ws.addRow(head).eachCell(blueHead);
+    for (const r of vRows(kind)) ws.addRow(r);
+    grid(ws, 1, ws.rowCount, head.length);
+  }
+  save(wb, `혈압혈당_${$('#title').value.trim()}.xlsx`);
 };

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './lib.js';
 import { appScript } from './appscript.js';
-import { fakeDrive, server, LINK } from './tools/gasmock.js';
+import { fakeDrive, server, LINK, ym } from './tools/gasmock.js';
 
 const BASE = 'https://qrcode.inbody.com?IBData=270-00000000000001000000000!!!!!!!!!!!!!!!!!17500400M20260701080000013901160142048304000489012800920185051004330529069708250654088410720398107901111023601560840820-0005-0005!0000187500830080009005120841072905000000000000000000003254328202372497252728592882020521742209PASS00129004450115048103690769022000200150008511121001111221111100820270-2DM-0416!!!!0185023000000100020010700';
 
@@ -276,14 +276,15 @@ test('제출 서버: 항목별 제출 - 칸, 사진 폴더, 사진 필수, 범�
   assert.deepEqual(add({ item: '인바디', date: '2026-07-01 08:00', vals: [15.6, 39.8, 84], how: 'QR', qr: 'Q', photo: jpg }), { ok: true });
   const r = s.rows('인바디')[1], f = s.files()[0];
   assert.deepEqual(r.slice(1), ['1234', '홍길동', '2026-07-01 08:00', 15.6, 39.8, 84, 'QR', 'URL/' + f.id, 'Q']);
-  assert.equal(s.path(f.id), '/인바디 결과 제출/사진/인바디/2026-07-01 08_00 1234 홍길동.jpg');
+  assert.equal(s.path(f.id), `/인바디 결과 제출/사진/${ym()}/인바디/2026-07-01 08_00 1234 홍길동.jpg`); // 제출한 달 폴더 안
   assert.equal(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: 'QR' }).ok, true); // QR 은 사진 없어도
   assert.match(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: '직접 입력' }).error, /사진/);
   assert.match(add({ item: '인바디', date: '2026-07-02', vals: [15.6, 39.8, 84], how: '아무거나' }).error, /사진/);
   assert.match(add({ item: '걸음수', date: '2026-07-02', vals: [8000] }).error, /사진/);
   assert.equal(add({ item: '걸음수', date: '2026-07-02', vals: ['8000'], photo: jpg }).ok, true);
   assert.deepEqual(s.rows('걸음수')[1].slice(1), ['1234', '홍길동', '2026-07-02', 8000, 'URL/' + s.files().at(-1).id]);
-  assert.equal(s.path(s.files().at(-1).id), '/인바디 결과 제출/사진/걸음수/2026-07-02 1234 홍길동.jpg');
+  assert.equal(s.path(s.files().at(-1).id), `/인바디 결과 제출/사진/${ym()}/걸음수/2026-07-02 1234 홍길동.jpg`);
+  assert.equal(s.drive.items.filter(i => i.kind === 'folder' && i.name === ym()).length, 1); // 달 폴더는 하나
   assert.equal(add({ item: '혈압', date: '2026-07-02', vals: [128, 82, ''], photo: jpg }).ok, true); // 맥박은 선택
   assert.deepEqual(s.rows('혈압')[1].slice(3, 7), ['2026-07-02', 128, 82, '']);
   for (const [x, why] of [
@@ -373,4 +374,17 @@ test('시트 탭 표: 인바디 탭(사번 칸) -> 행, 걸음수 탭 -> 걸음�
   assert.deepEqual(st.months, [7, 8]);
   assert.deepEqual(st.rows.map(p => [p.name, p.months[7] ?? null, p.dates.join()]), [['김철수(0012)', 17000, '7/1,7/3'], ['이영희(1)', null, '8/2']]);
   assert.throws(() => L.stepLines([['a', 'b']]), /걸음수 탭/);
+});
+
+test('혈압, 혈당: 시트 탭 -> 사람, 달마다 횟수와 평균 (빈 맥박은 평균에서 빠짐, 혈당은 시점별)', () => {
+  const bp = L.vitalRecs([['제출 시각', '사번', '이름', '측정일', '수축기(mmHg)', '이완기(mmHg)', '맥박(회/분)', '사진'],
+    ['t', '1234', '홍 길동', '2026-07-01', '120', '80', '70', ''], ['t', '1234', '홍길동', '2026-07-15', '131', '85', '', ''],
+    ['t', '1234', '홍길동', '2026. 8. 2', '118', '78', '66', ''], ['t', '0012', '김철수', '2026-07-03', '140', '90', '80', ''], ['', '', '', '', '', '', '', '']], '혈압');
+  assert.equal(bp.length, 4);
+  assert.deepEqual(L.monthAvg(bp, L.VITALS.혈압).map(o => [o.name, o.month, o.n, ...o.avg]),
+    [['김철수(0012)', '2026-07', 1, 140, 90, 80], ['홍길동(1234)', '2026-07', 2, 126, 83, 70], ['홍길동(1234)', '2026-08', 1, 118, 78, 66]]);
+  const gl = L.vitalRecs([['제출 시각', '사번', '이름', '측정일', '측정 시점', '혈당(mg/dL)', '사진'],
+    ['t', '1234', '홍길동', '2026-07-01', '공복', '100', ''], ['t', '1234', '홍길동', '2026-07-02', '공복', '111', ''], ['t', '1234', '홍길동', '2026-07-02', '식후 2시간', '150', '']], '혈당');
+  assert.deepEqual(L.monthAvg(gl, L.VITALS.혈당).map(o => [o.month, o.n, ...o.avg]), [['2026-07', 3, 106, 150, null]]);
+  assert.throws(() => L.vitalRecs([['이름', '측정일']], '혈압'), /혈압 탭이 아닙니다/);
 });

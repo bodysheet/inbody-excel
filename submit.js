@@ -1,4 +1,4 @@
-import { parseIBData, appUrl, stripId, num, normDate } from './lib.js';
+import { parseIBData, appUrl, stripId, num, normDate, VITALS, vitalRecs, monthAvg } from './lib.js';
 import { readQR, readFrame, readNative, readZX, loadZX, hasNative } from './qr.js';
 import { APP as DEFAULT } from './config.js';
 
@@ -186,7 +186,7 @@ async function send(go, body, reset) {
 }
 $('#again').onclick = () => { show(cur); scrollTo({ top: 0, behavior: 'smooth' }); };
 
-// ---- 내 기록: 서버가 내 사번 줄만 돌려줌. 최근 것이 위, 걸음수는 달마다 합계
+// ---- 내 기록: 서버가 내 사번 줄만 돌려줌. 최근 것이 위. 걸음수는 달마다 합계, 혈압, 혈당은 달마다 평균, 낱낱의 기록은 접어 둠
 async function mine() {
   const box = $('#mine');
   box.innerHTML = '<article><p class="note">불러오는 중...</p></article>';
@@ -198,12 +198,20 @@ async function mine() {
   const html = Object.entries(me.items).map(([t, fields]) => {
     const list = (rows[t] || []).map(r => [normDate(r[0]), ...r.slice(1)]).sort((a, b) => b[0].localeCompare(a[0]));
     if (!list.length) return '';
+    const all = table([t === '걸음수' ? '날짜' : '측정일', ...fields.map(f => f[0])], list.map(r => [r[0].slice(0, 10), ...r.slice(1)])); // 화면이 좁아 날짜만
+    const more = `<details class="more"><summary>전체 기록 보기</summary>${all}</details>`;
     if (t === '걸음수') {
       const m = new Map();
       for (const [d, n] of list) { const k = d.slice(0, 7), o = m.get(k) || { sum: 0, days: new Set() }; o.sum += num(String(n).replace(/,/g, '')) || 0; o.days.add(d.slice(0, 10)); m.set(k, o); }
-      return card('걸음수', `${list.length}번`, table(['달', '걸음수 합계', '기록한 날'], [...m].map(([k, o]) => [k, o.sum.toLocaleString(), `${o.days.size}일`])));
+      return card('걸음수', `${list.length}번`, table(['달', '걸음수 합계', '기록한 날'], [...m].map(([k, o]) => [k, o.sum.toLocaleString(), `${o.days.size}일`])) + more);
     }
-    return card(t, `${list.length}번`, table(['측정일', ...fields.map(f => f[0])], list.map(r => [r[0].slice(0, 10), ...r.slice(1)]))); // 화면이 좁아 날짜만
+    if (VITALS[t]) {
+      const ms = monthAvg(vitalRecs([['사번', '이름', '측정일', ...fields.map(f => f[0])], ...list.map(r => ['', '나', ...r])], t), VITALS[t]).reverse();
+      const keep = VITALS[t].map((_, i) => ms.some(o => o.avg[i] != null)); // 한 번도 안 넣은 칸(맥박, 그 밖)은 뺌
+      const head = ['달', '횟수', ...VITALS[t].filter((_, i) => keep[i]).map(c => `${c.replace(/\(.*\)$/, '')} 평균`)];
+      return card(t, `${list.length}번`, table(head, ms.map(o => [o.month, `${o.n}번`, ...o.avg.filter((_, i) => keep[i])])) + more);
+    }
+    return card(t, `${list.length}번`, all);
   }).join('');
   box.innerHTML = html || '<article><p class="note">아직 제출한 기록이 없습니다.</p></article>';
 }

@@ -52,7 +52,7 @@
 <body>
 <header>
   <h1>인바디 엑셀</h1>
-  <nav><button data-tab="inbody" class="on">인바디</button><button data-tab="steps">걸음수</button></nav>
+  <nav><button data-tab="inbody" class="on">인바디</button><button data-tab="steps">걸음수</button><button data-tab="vitals">혈압, 혈당</button></nav>
   <a class="guide" href="manager.pdf" download="인바디엑셀_담당자안내.pdf">담당자 안내(PDF)</a>
   <a class="guide2" href="guide.pdf" download="인바디엑셀_개발가이드.pdf">개발 가이드(PDF)</a>
   <button class="save" id="save" title="표의 값과 제목, 걸음수를 JSON 파일로 저장. 나중에 그 파일을 끌어 놓으면 이어서 합니다">작업 저장</button>
@@ -71,11 +71,11 @@
         <li>웹 앱 URL(이미 배포했으면): <input id="appUrl" size="40" placeholder="https://script.google.com/macros/s/.../exec" aria-label="웹 앱 URL"> <span id="appOut"></span>
           <br><small>개인 링크에 들어갑니다. 처음 만들 때는 비워 두고 6번 배포 뒤에 넣어 3~5번을 한 번 더 합니다</small></li>
         <li><button class="main" id="copyForm">제출 서버 코드 복사</button></li>
-        <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a>(처음) 또는 전에 만든 Apps Script 프로젝트를 열고 있던 글자를 모두 지운 뒤 붙여 넣습니다. 맨 끝 줄이 '---- 코드 끝' 인지 확인하고, 위쪽 <b>KEEP</b> 줄의 '' 안에 회사에서 정한 보유 기간을 넣고 <b>저장(Ctrl+S)</b></li>
+        <li><a href="https://script.new" target="_blank" rel="noopener">script.new</a>(처음) 또는 전에 만든 Apps Script 프로젝트를 열고 있던 글자를 모두 지운 뒤 붙여 넣습니다. 맨 끝 줄이 '---- 코드 끝' 인지 확인하고 <b>저장(Ctrl+S)</b>. 보유 기간은 위쪽 <b>KEEP</b> 줄에 1년으로 들어 있습니다(바꿀 때만 고침)</li>
         <li>위쪽 함수 칸에서 <b>setup</b>을 고르고 <b>실행</b> -> 권한 검토 -> 내 계정 -> "Google에서 확인하지 않은 앱" 이 뜨면 <b>고급</b> -> <b>(안전하지 않음)으로 이동</b> -> <b>허용</b>. 모을 폴더 안에 시트(회원, 인바디, 걸음수, 혈압, 혈당 탭)와 <b>사진</b> 폴더가 생깁니다(예전 시트, 사진 폴더는 옮겨 이어 씀)</li>
         <li>배포: 처음이면 <b>배포</b> -> <b>새 배포</b> -> 톱니바퀴 -> <b>웹 앱</b> -> 실행: <b>나</b>, 액세스: <b>모든 사용자</b> -> <b>배포</b> -> 웹 앱 URL을 2번 칸에. 코드를 바꿔 붙였으면 <b>배포</b> -> <b>배포 관리</b> -> 연필 -> 버전: <b>새 버전</b> -> <b>배포</b>(URL 그대로)</li>
         <li>회원: 시트의 <b>회원</b> 탭에 사번, 이름을 붙여 넣고 setup을 다시 실행하면 개인 코드와 <b>개인 링크</b>가 채워집니다. 개인 링크를 각자에게 보냅니다(메신저 등). 그만둔 사람은 상태 칸에 <b>중지</b>, 코드 재발급은 개인 코드 칸을 지우고 setup</li>
-        <li>모인 기록: 시트를 열고 파일 -> 다운로드 -> <b>Microsoft Excel(.xlsx)</b> -> 받은 파일을 이 페이지 위쪽에 놓으면 인바디는 아래 표, 걸음수는 걸음수 탭으로 들어옵니다. 아래 기간으로 분기를 고릅니다. 혈압, 혈당은 시트에서 봅니다</li>
+        <li>모인 기록: 시트를 열고 파일 -> 다운로드 -> <b>Microsoft Excel(.xlsx)</b> -> 받은 파일을 이 페이지 위쪽에 놓으면 인바디는 아래 표, 걸음수와 혈압, 혈당은 각 탭으로 들어옵니다. 아래 기간으로 분기를 고릅니다</li>
       </ol>
       <textarea id="formCode" rows="8" readonly hidden></textarea>
     </details>
@@ -89,6 +89,14 @@
     <textarea id="stepText" rows="10" placeholder="홍길동	4/3	12,345&#10;홍길동	4/5"></textarea>
     <div class="bar"><button class="main" id="stepXlsx" disabled>엑셀 받기</button></div>
     <div class="wrap"><table id="stepTable"></table></div>
+  </section>
+  <section id="vitals" hidden>
+    <p class="note"><span class="s">제출 서버 시트(엑셀)를 놓으면 혈압, 혈당 탭 기록이 여기에 들어옵니다.</span><span class="s">사람마다 달마다 낸 횟수와 평균입니다(혈당은 측정 시점별).</span><span class="s">인바디 탭의 기간으로 거릅니다.</span></p>
+    <h2>혈압</h2>
+    <div class="wrap"><table id="bpTable"></table></div>
+    <h2>혈당</h2>
+    <div class="wrap"><table id="glTable"></table></div>
+    <div class="bar"><button class="main" id="vitalXlsx" disabled>엑셀 받기</button></div>
   </section>
 </main>
 <script src="vendor/jsQR.js"></script>

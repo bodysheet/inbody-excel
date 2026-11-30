@@ -210,3 +210,35 @@ export function stepLines([head = [], ...body]) {
   return body.filter(r => String(r[n] ?? '').trim() && String(r[d] ?? '').trim())
     .map(r => `${String(r[n]).replace(/\s+/g, '')}${e >= 0 && String(r[e] ?? '').trim() ? `(${String(r[e]).trim()})` : ''}\t${normDate(r[d]).slice(0, 10)}\t${String(r[s] ?? '').trim()}`).join('\n');
 }
+
+// ---- 혈압, 혈당: 사람(사번)마다 달마다 횟수와 평균. 혈당은 측정 시점별 평균
+// shortcut: 칸 이름은 appscript.js ITEMS 와 맞춘 것, ITEMS 의 혈압, 혈당 칸 이름을 바꾸면 여기도
+export const VITALS = { 혈압: ['수축기(mmHg)', '이완기(mmHg)', '맥박(회/분)'], 혈당: ['공복', '식후 2시간', '그 밖'] };
+
+// 시트 혈압, 혈당 탭(또는 같은 칸 이름의 표) -> 기록 [{ who, name, date, v: { 칸: 값 } }]
+export function vitalRecs([head = [], ...body], kind) {
+  const at = w => head.findIndex(h => String(h).includes(w)), e = at('사번'), n = at('이름'), d = at('측정일');
+  const cols = kind === '혈당' ? [at('측정 시점'), at('혈당(')] : VITALS.혈압.map(c => at(c.replace(/\(.*$/, '')));
+  if (n < 0 || d < 0 || cols.some(i => i < 0)) throw new Error(`${kind} 탭이 아닙니다 (이름, 측정일, ${kind} 칸이 있어야 합니다)`);
+  return body.filter(r => String(r[n] ?? '').trim() && String(r[d] ?? '').trim()).map(r => {
+    const g = i => String(r[i] ?? '').trim(), emp = e >= 0 ? g(e) : '', name = g(n).replace(/\s+/g, '');
+    const v = kind === '혈당' ? { [g(cols[0])]: g(cols[1]) } : Object.fromEntries(VITALS.혈압.map((c, j) => [c, g(cols[j])]));
+    return { who: emp || name, name: emp ? `${name}(${emp})` : name, date: normDate(g(d)), v };
+  });
+}
+
+// 기록 -> [{ who, name, month, n, avg: [칸마다 평균(정수) 또는 null] }], 이름, 달 순
+export function monthAvg(recs, keys) {
+  const g = new Map();
+  for (const r of recs) {
+    const month = normDate(r.date).slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    const k = `${r.who}|${month}`, o = g.get(k) || { who: r.who, name: r.name, month, n: 0, sum: keys.map(() => 0), cnt: keys.map(() => 0) };
+    o.n++;
+    keys.forEach((c, i) => { const x = num(String(r.v[c] ?? '').replace(/,/g, '')); if (x != null && r.v[c] !== '') { o.sum[i] += x; o.cnt[i]++; } });
+    g.set(k, o);
+  }
+  return [...g.values()]
+    .map(o => ({ who: o.who, name: o.name, month: o.month, n: o.n, avg: o.sum.map((s, i) => (o.cnt[i] ? Math.round(s / o.cnt[i]) : null)) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko') || a.who.localeCompare(b.who) || a.month.localeCompare(b.month));
+}
