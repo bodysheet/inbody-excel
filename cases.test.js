@@ -190,39 +190,114 @@ test('응답 시트: 입력 방법, 사진 링크, QR 확인 칸 -> 직접 입�
   assert.equal(r[0].qr, q);
 });
 
-// 제출 서버 코드를 구글 기능 흉내로 실행
-function server() {
-  const props = {}, rows = [], files = [], sheet = { appendRow: a => rows.push(a), setName: () => sheet, setFrozenRows() {} };
+// 제출 서버 코드를 구글 기능 흉내로 실행 (드라이브는 폴더, 시트, 파일 목록 하나. 여러 프로젝트가 같은 드라이브를 쓸 수 있음)
+function fakeDrive() {
+  const items = [];
+  let n = 0;
+  const add = (kind, name, parent, extra = {}) => { const it = { id: kind.toUpperCase() + String(++n).padStart(30, '0'), kind, name, parent, trashed: false, updated: n, ...extra }; items.push(it); return it; };
+  const root = add('folder', 'ROOT', null);
+  const sheet = (name, parent, tabs) => add('sheet', name, parent.id, { tabs: tabs.map(([t, ...rows]) => ({ name: t, rows })) });
+  return { items, root, add, sheet, find: id => items.find(i => i.id === id) };
+}
+function server(drive = fakeDrive(), opt) {
+  const props = {}, d = drive;
+  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+  const kids = (it, kind, name) => d.items.filter(x => x.parent === it.id && x.kind === kind && x.name === name);
+  const base = it => ({ getId: () => it.id, getUrl: () => 'URL/' + it.id, isTrashed: () => it.trashed, getLastUpdated: () => new Date(it.updated), moveTo: f => { it.parent = f.getId(); }, setName: nm => { it.name = nm; } });
+  const folder = it => ({
+    ...base(it),
+    getFoldersByName: nm => iter(kids(it, 'folder', nm).map(folder)),
+    getFilesByName: nm => iter([...kids(it, 'sheet', nm), ...kids(it, 'file', nm)].map(base)),
+    createFolder: nm => folder(d.add('folder', nm, it.id)),
+    createFile: blob => base(d.add('file', blob.name, it.id, { blob })),
+  });
+  const tab = (ss, t) => ({ setName: nm => ((t.name = nm), tab(ss, t)), appendRow: r => { t.rows.push(r); ss.updated = d.items.length + 1000; }, setFrozenRows() {}, getRange: (r, c, nr, nc) => ({ getValues: () => [Array.from({ length: nc }, (_, k) => (t.rows[r - 1] || [])[c - 1 + k] ?? '')] }) });
+  const book = it => ({ getId: () => it.id, getUrl: () => 'URL/' + it.id, getSheets: () => it.tabs.map(t => tab(it, t)), getSheetByName: nm => { const t = it.tabs.find(x => x.name === nm); return t ? tab(it, t) : null; } });
+  const must = (id, kind) => { const it = d.find(id); if (!it || (kind && it.kind !== kind)) throw new Error('없음 ' + id); return it; };
   const g = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperties: o => Object.assign(props, o) }) },
-    SpreadsheetApp: { create: () => ({ getSheets: () => [sheet], getId: () => 'SS', getUrl: () => 'SSURL' }), openById: () => ({ getSheets: () => [sheet], getUrl: () => 'SSURL' }) },
-    DriveApp: { createFolder: () => ({ getId: () => 'FD', getUrl: () => 'FDURL' }), getFolderById: () => ({ createFile: b => (files.push(b), { getUrl: () => 'https://drive.google.com/file/d/' + files.length + '/view' }) }) },
+    SpreadsheetApp: { create: nm => book(d.sheet(nm, d.root, [['시트1']])), openById: id => book(must(id, 'sheet')) },
+    DriveApp: { getRootFolder: () => folder(d.root), getFolderById: id => folder(must(id, 'folder')), getFileById: id => base(must(id)), createFolder: nm => folder(d.add('folder', nm, d.root.id)) },
     Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     console: { log() {} },
   };
-  const api = new Function(...Object.keys(g), appScript() + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
-  const post = d => api.doPost({ postData: { contents: JSON.stringify(d) } });
-  return { api, post, rows, files, props };
+  const api = new Function(...Object.keys(g), appScript(opt) + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
+  const post = x => api.doPost({ postData: { contents: JSON.stringify(x) } });
+  const rows = () => d.find(props.sheet).tabs.find(t => t.name === '응답').rows;
+  const files = () => d.items.filter(i => i.kind === 'file');
+  const path = id => { const it = d.find(id); return it.parent ? path(it.parent) + '/' + it.name : ''; };
+  return { api, post, rows, files, props, drive: d, path };
 }
+const COLS = ['제출 시각', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인', '개인정보 수집, 이용 동의', '민감정보(건강정보) 처리 동의'];
 const good = { name: '홍길동', date: '2026-07-01 08:00', pbf: 15.6, smm: 39.8, score: 84, how: 'QR', qr: 'Q', photo: Buffer.from('jpg').toString('base64'), agree1: true, agree2: true };
 
-test('제출 서버: setup 전에는 거절, setup 뒤 정상 제출 (시트 한 줄 + 사진)', () => {
+test('제출 서버: setup 전에는 거절, setup 뒤 정상 제출 (시트 한 줄 + 사진), 모두 한 폴더 안', () => {
   const s = server();
   assert.equal(s.post(good).ok, false);
   s.api.setup();
-  assert.deepEqual(s.props, { sheet: 'SS', folder: 'FD' });
-  assert.equal(s.rows.length, 1); // 머리 줄
+  assert.equal(s.path(s.props.sheet), '/인바디 결과 제출/인바디 결과 제출 (응답)');
+  assert.equal(s.path(s.props.folder), '/인바디 결과 제출/사진');
+  assert.deepEqual(s.rows(), [COLS]); // 머리 줄
   assert.deepEqual(s.api.doGet(), { ok: true, app: 'inbody', keep: '분기 결과 정리 후 삭제' });
   assert.deepEqual(s.post(good), { ok: true });
-  const row = s.rows[1];
+  const row = s.rows()[1], f = s.files()[0];
   assert.equal(row.length, 11);
-  assert.deepEqual(row.slice(1), ['홍길동', "'2026-07-01 08:00", 15.6, 39.8, 84, 'QR', 'https://drive.google.com/file/d/1/view', 'Q', '동의합니다', '동의합니다']);
-  assert.equal(s.files[0].name, '2026-07-01 08_00 홍길동.jpg');
-  assert.equal(String(s.files[0].bytes), 'jpg');
-  s.api.setup(); // 두 번 실행해도 시트를 또 만들지 않음
-  assert.equal(s.rows.length, 2);
+  assert.deepEqual(row.slice(1), ['홍길동', "'2026-07-01 08:00", 15.6, 39.8, 84, 'QR', 'URL/' + f.id, 'Q', '동의합니다', '동의합니다']);
+  assert.equal(s.path(f.id), '/인바디 결과 제출/사진/2026-07-01 08_00 홍길동.jpg');
+  assert.equal(String(f.blob.bytes), 'jpg');
+  const count = s.drive.items.length, before = { ...s.props };
+  s.api.setup(); // 두 번 실행해도 시트, 폴더를 또 만들지 않음
+  assert.equal(s.drive.items.length, count);
+  assert.deepEqual(s.props, before);
+  assert.equal(s.rows().length, 2);
+});
+
+test('제출 서버: 다른 프로젝트에서 setup 해도 같은 시트, 예전에 내 드라이브에 바로 만든 시트와 사진 폴더는 폴더 안으로 옮겨 이어 씀', () => {
+  const d = fakeDrive();
+  const old = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', COLS, ['예전 줄']]]);
+  const older = d.sheet('인바디 결과 제출 (응답)', d.root, [['응답', COLS]]);
+  older.updated = 0; // 더 오래된 중복
+  const form = d.sheet('인바디 결과 제출 (응답)', d.root, [['설문지 응답 시트1', ['타임스탬프', '이름']]]); // 예전 구글 설문 응답 시트
+  const pics = d.add('folder', '인바디 결과 사진', d.root.id);
+  d.add('file', 'a.jpg', pics.id);
+  const s = server(d); s.api.setup();
+  assert.equal(s.props.sheet, old.id);
+  assert.equal(s.path(old.id), '/인바디 결과 제출/인바디 결과 제출 (응답)');
+  assert.deepEqual(s.rows(), [COLS, ['예전 줄']]);
+  assert.equal(s.props.folder, pics.id);
+  assert.equal(s.path(pics.id), '/인바디 결과 제출/사진');
+  assert.equal(form.parent, d.root.id); // 설문 응답 시트는 그대로
+  const s2 = server(d); s2.api.setup(); // 두 번째 프로젝트
+  assert.deepEqual(s2.props, s.props);
+  s2.post(good); s.post({ ...good, name: '김' });
+  assert.deepEqual(s.rows().map(r => r[1]), ['이름', undefined, '홍길동', '김']); // 머리 줄, 예전 줄, 두 프로젝트의 제출이 한 시트에
+  assert.equal(d.items.filter(i => i.kind === 'sheet' && i.parent !== d.root.id && i.parent !== null).length, 1); // 폴더 안 시트는 하나
+});
+
+test('제출 서버: 담당자가 폴더를 지정하면 그 폴더에 따로 모음, 잘못된 주소는 setup 에서 알림', () => {
+  const d = fakeDrive();
+  const s0 = server(d); s0.api.setup(); s0.post(good); // 기본 폴더에 하나
+  const q = d.add('folder', '2027 1분기', d.root.id);
+  const s = server(d, { home: 'https://drive.google.com/drive/folders/' + q.id });
+  s.api.setup();
+  assert.equal(s.path(s.props.sheet), '/2027 1분기/인바디 결과 제출 (응답)');
+  assert.equal(s.path(s.props.folder), '/2027 1분기/사진');
+  assert.notEqual(s.props.sheet, s0.props.sheet);
+  assert.deepEqual(s.rows(), [COLS]); // 새 시트, 기본 폴더의 시트는 그대로
+  assert.equal(s0.path(s0.props.sheet), '/인바디 결과 제출/인바디 결과 제출 (응답)');
+  s.post(good);
+  assert.equal(s.path(s.files().at(-1).id), '/2027 1분기/사진/2026-07-01 08_00 홍길동.jpg');
+  assert.throws(() => server(d, { home: 'abc' }).api.setup(), /모을 폴더 주소/);
+  assert.match(appScript({ home: 'x"; evil(); "' }), /const HOME_URL = "x\\"; evil\(\); \\"";/); // 주소는 글자로만 들어감
+});
+
+test('제출 서버: 응답 탭 앞에 다른 탭을 넣어도 응답 탭에 씀', () => {
+  const s = server(); s.api.setup();
+  s.drive.find(s.props.sheet).tabs.unshift({ name: '메모', rows: [] });
+  s.post(good);
+  assert.equal(s.rows().length, 2);
 });
 
 test('제출 서버: 동의 없음, 이름 없음, 이상한 숫자, 사진 없는 직접 입력은 거절, 수식 글자는 막음', () => {
@@ -231,10 +306,10 @@ test('제출 서버: 동의 없음, 이름 없음, 이상한 숫자, 사진 없�
     const r = s.post({ ...good, ...bad });
     assert.equal(r.ok, false); assert.match(r.error, why);
   }
-  assert.equal(s.rows.length, 1);
+  assert.equal(s.rows().length, 1);
   assert.equal(s.post({ ...good, name: '=HYPERLINK("x")', qr: '+1' }).ok, true);
-  assert.equal(s.rows[1][1], "'=HYPERLINK(\"x\")");
-  assert.equal(s.rows[1][8], "'+1");
+  assert.equal(s.rows()[1][1], "'=HYPERLINK(\"x\")");
+  assert.equal(s.rows()[1][8], "'+1");
   assert.equal(s.post({ ...good, how: '아무거나', photo: '' }).ok, false); // QR 이 아니면 직접 입력으로 보고 사진 필수
   assert.equal(s.api.doPost({ postData: { contents: 'not json' } }).ok, false);
 });

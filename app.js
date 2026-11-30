@@ -79,9 +79,12 @@ $('#save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-// 제출 서버 코드 복사. 클립보드가 막히면 글상자에 보여 줌
+// 제출 서버 코드 복사(모을 폴더를 넣어서). 클립보드가 막히면 글상자에 보여 줌
 $('#copyForm').onclick = async () => {
-  const code = appScript();
+  const v = $('#homeUrl').value.trim(), id = /^https:\/\/drive\.google\.com\/.*folders\/([-\w]{25,})/.exec(v)?.[1];
+  $('#homeOut').textContent = v && !id ? ' 드라이브 폴더 주소가 아닙니다 (https://drive.google.com/drive/folders/...)' : '';
+  if (v && !id) return;
+  const code = appScript({ home: id ? 'https://drive.google.com/drive/folders/' + id : '' });
   try {
     await navigator.clipboard.writeText(code);
     $('#copyForm').textContent = '복사했습니다';
