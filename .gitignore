@@ -12,4 +12,5 @@ samples/
 인바디작업_*.json
 *.csv
 !manager-img/*.png
+!setup-img/*.png
 !test-qr.png
