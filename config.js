@@ -1,3 +1,3 @@
 // 기본 설문: 제출 페이지 주소에 #... 가 없으면 이 설문을 쓴다 (사람들에게는 submit.html 만 보내면 됨)
 // 설문을 새로 만들면 설문 만들기 코드의 실행 로그 1번 주소에서 # 뒤를 여기에 넣는다. 비우면 # 없는 주소는 안내만
-export const FORM = '1FAIpQLSf6nenN90jEVHi5hAHG2Rn22b2ZfT96HDT0HpUnZSeCeqZQzA.1991326198.103372913.1604050995.596560532.138390771';
+export const FORM = '1FAIpQLSfinomHyMrmUCJb3uW26UVFI_xuvz2hFHzSFhszIVudRzdsFQ.1031887289.1058197239.1107348160.968626287.2080601593.2129783963'; // 건강증진프로젝트(2026-11-30, 입력 방법 칸 있음)
