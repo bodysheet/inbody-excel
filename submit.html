@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<!-- 사진과 회원번호는 휴대폰 밖으로 안 나감: 외부 요청(connect-src) 금지, 설문은 링크 이동으로만 연다 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- 사진과 회원번호는 휴대폰 밖으로 안 나감: 외부 요청 금지(connect-src 는 이 사이트 파일만, ZXing wasm 받기용), 설문은 링크 이동으로만 연다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>인바디 결과 제출</title>
 <style>
   :root { --blue: #0055a6; --line: #c9d3e0; --muted: #667; }

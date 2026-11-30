@@ -1,0 +1,2 @@
+vendor/zxing-reader.js, zxing_reader.wasm: zxing-wasm 3.1.6 (MIT, LICENSE-zxing-wasm)
+내부의 ZXing C++ (zxing-cpp) 는 Apache License 2.0: https://github.com/zxing-cpp/zxing-cpp/blob/master/LICENSE

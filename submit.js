@@ -1,5 +1,5 @@
 import { parseIBData, formReady, formLink, formSpec } from './lib.js';
-import { readQR, readFrame } from './qr.js';
+import { readQR, readFrame, readNative, readZX, loadZX, hasNative } from './qr.js';
 import { FORM as DEFAULT } from './config.js';
 
 const $ = s => document.querySelector(s);
@@ -52,11 +52,17 @@ $('#camBtn').onclick = async () => {
   $('#camBtn').hidden = true;
   msg('');
   try { await video.play(); } catch {}
+  const native = await hasNative();
+  if (!native) loadZX(); // 내장 인식이 없으면(아이폰 등) ZXing 을 미리 불러 둠
   let n = 0, since = Date.now();
-  const tick = () => {
+  const tick = async () => {
     if (!stream) return;
     if (video.readyState >= 2 && video.videoWidth) {
-      const text = readFrame(video, video.videoWidth, video.videoHeight, n++);
+      // 내장 인식(안드로이드)이 있으면 그것 + jsQR, 없으면(아이폰) ZXing 과 jsQR 을 번갈아
+      const W = video.videoWidth, H = video.videoHeight;
+      const text = native ? (await readNative(video)) ?? readFrame(video, W, H, n) : (n % 2 ? await readZX(video, W, H, 1280) : null) ?? readFrame(video, W, H, n);
+      n++;
+      if (!stream) return;
       const got = text && parseIBData(text);
       if (got) {
         const c = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight });

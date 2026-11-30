@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<!-- 사진과 값이 브라우저 밖으로 나가지 않게: 외부 요청(connect-src)과 외부 스크립트를 막는다 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- 사진과 값이 브라우저 밖으로 나가지 않게: 외부 요청(connect-src 는 이 사이트 파일만, ZXing wasm 받기용)과 외부 스크립트를 막는다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>인바디 엑셀</title>
 <style>
   :root { --blue: #0055a6; --line: #c9d3e0; --ok: #2e8b3a; --bad: #c62828; --muted: #667; }

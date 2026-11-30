@@ -2,6 +2,15 @@
 
 날짜 절, 맨 위가 최신. 쓰는 법, 배포, 계산 방식은 README.md.
 
+## 2026-11-30 오전 휴대폰 실기 시험 -> 내장 인식, ZXing
+
+- 사용자 갤럭시 크롬 실기: 모니터에 띄운 결과지(채팅으로 받은 저해상도 사진)를 비춰 한 번도 못 읽음. 그 화면 캡처는 jsQR, ZXing 모두 못 읽음(원본이 뭉개짐, private/phone)
+- 선명한 QR 에 모니터 줄무늬를 입힌 시험(private/moire)은 jsQR 도 읽지만 느림, 카메라 장면 크기로 줄인 것(private/camframe)은 jsQR 못 읽고 ZXing 은 읽음
+- 고침: 1) 브라우저 내장 BarcodeDetector 먼저(안드로이드) 2) 내장 인식이 없으면(아이폰) ZXing(zxing-wasm 3.1.6, vendor, 필요할 때만 받음) 3) 작게 줄여 읽기(줄무늬 지움) 4) 캔버스는 모두 일반 캔버스(아이폰 사파리 OffscreenCanvas 동영상 그리기 불확실)
+- CSP: script-src 'self' 'wasm-unsafe-eval', connect-src 'self' (밖으로 요청은 여전히 막힘)
+- 시험: cam.cjs 16항목(줄무늬 영상 0.96초, 내장 인식 흉내, 아이폰 흉내, 내장 있으면 ZXing 안 받음), all.cjs 56항목. 시험 QR 페이지 test-qr.html
+- 아이폰 사파리 실기는 아직. 아이폰 사파리의 'wasm-unsafe-eval' 은 iOS 16 부터라 그 전 기기는 ZXing 없이 jsQR 만
+
 ## 2026-11-30 오전 카메라로 비추기
 
 - 사용자가 새 설문 코드로 설문을 다시 만듦(Apps Script 프로젝트 '건강증진프로젝트', 입력 방법 칸 있음) -> config.js 기본 설문을 새 설문으로 바꿈. 사진에서 읽은 설문 번호의 l/I 는 구글에 GET 해서 확인(대문자 I 둘), 칸 번호 6개와 질문 제목 맞음
