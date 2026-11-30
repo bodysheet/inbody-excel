@@ -194,7 +194,8 @@ async function mine() {
   try { rows = (await call('mine')).rows; } catch (e) { box.innerHTML = ''; return msg(e.message); }
   if (cur !== '내 기록') return;
   const card = (t, n, inner) => `<article><h2>${esc(t)}<small>${esc(n)}</small></h2><div class="overflow-auto">${inner}</div></article>`;
-  const table = (head, body) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const th = h => esc(h).replace(/\(([^)]*)\)$/, '<small class="u">($1)</small>'); // 단위는 아랫줄에 (좁은 화면에서 '(%' / ')' 로 끊기지 않게)
+  const table = (head, body) => `<table><tr>${head.map(h => `<th>${th(h)}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
   const html = Object.entries(me.items).map(([t, fields]) => {
     const list = (rows[t] || []).map(r => [normDate(r[0]), ...r.slice(1)]).sort((a, b) => b[0].localeCompare(a[0]));
     if (!list.length) return '';
@@ -251,7 +252,7 @@ $('#camBtn').onclick = async () => {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch {
-    return msg('카메라를 열 수 없습니다(권한을 거부했거나 이 앱 안에서는 안 됨). 아래 "결과지 사진 찍기 / 고르기" 로 해 주세요.');
+    return msg('카메라를 열 수 없습니다(권한을 거부했거나 이 앱 안에서는 안 됨). 아래 "결과지 사진 찍기 / 고르기"로 해 주세요.');
   }
   const video = $('#video');
   video.srcObject = stream;
