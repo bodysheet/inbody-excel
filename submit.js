@@ -27,7 +27,7 @@ $('#photo').onchange = async e => {
   try {
     const text = await readQR(f);
     v = text && parseIBData(text);
-    if (!v) return fail(text ? '인바디 270 결과지의 QR 이 아닙니다.' : 'QR 을 못 읽었습니다. 결과지 오른쪽 QR 이 크고 또렷하게 나오게 다시 찍어 주세요.');
+    if (!v) return fail(text ? '인바디 270 결과지의 QR 이 아닙니다.' : 'QR 을 못 읽었습니다. QR 만 화면 가득 나오게 가까이, 흔들림과 빛 반사 없이 다시 찍어 주세요.');
   } catch {
     return fail('사진을 열 수 없습니다. 아이폰은 사진 보관함에서 고르면 JPG 로 바뀌어 열립니다.');
   }
