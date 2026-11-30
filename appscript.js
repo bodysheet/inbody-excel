@@ -5,7 +5,7 @@
 // 주의: 아래 글자는 템플릿 문자열이라 만들어지는 코드에 역슬래시와 달러-중괄호를 쓰지 않는다
 export function appScript({ home = '', link = '' } = {}) {
   return `// 건강 기록 제출 서버 (인바디 엑셀 페이지에서 복사한 코드)
-// 1) 저장(Ctrl+S)  2) 위쪽 함수 칸에서 setup을 고르고 실행, 권한 허용
+// 1) 저장(Ctrl+S)  2) 위쪽 함수 칸이 setup 인지 보고 실행, 권한 허용 (setup 이 맨 위 함수라 처음부터 골라져 있음)
 // 3) 처음이면: 배포 -> 새 배포 -> 유형 웹 앱, 실행: 나, 액세스 권한: 모든 사용자 -> 배포 -> 웹 앱 URL을 인바디 엑셀 페이지에 넣고 코드를 다시 복사해 붙여 넣기
 //    코드를 바꿔 붙였으면: 배포 -> 배포 관리 -> 연필(수정) -> 버전: 새 버전 -> 배포 (웹 앱 URL은 그대로)
 // 4) 시트의 회원 탭에 사번, 이름을 넣거나 고친 뒤 setup을 다시 실행하면 개인 코드와 개인 링크가 채워짐 (재발급: 개인 코드 칸을 지우고 setup)
@@ -23,7 +23,6 @@ const ITEMS = {
 const NAMES = { home: '인바디 결과 제출', sheet: '인바디 결과 제출 (응답)', photos: '사진', oldPhotos: '인바디 결과 사진', members: '회원', old: '응답' };
 const MEMBER = ['사번', '이름', '개인 코드', '개인 링크', '상태', '동의 일시'];
 const OLD = ['제출 시각', '이름', '측정일', '체지방률(%)', '골격근량(kg)', '인바디점수', '입력 방법', '사진', 'QR 확인', '개인정보 수집, 이용 동의', '민감정보(건강정보) 처리 동의'];
-function cols(tab) { return ['제출 시각', '사번', '이름', '측정일'].concat(ITEMS[tab].map(f => f[0]), tab === '인바디' ? ['입력 방법', '사진', 'QR 확인'] : ['사진']); }
 
 function setup() {
   // 지정한 폴더: 그 안의 시트, 사진 폴더를 쓰고 없으면 새로. 지정 안 함: '인바디 결과 제출' 폴더, 예전에 내 드라이브에 바로 만든 시트와 사진 폴더는 이 안으로 옮겨 이어 씀
@@ -152,6 +151,7 @@ function mine(ss, id) {
   return out;
 }
 
+function cols(tab) { return ['제출 시각', '사번', '이름', '측정일'].concat(ITEMS[tab].map(f => f[0]), tab === '인바디' ? ['입력 방법', '사진', 'QR 확인'] : ['사진']); }
 function tabOf(ss, name, head) {
   const t = ss.getSheetByName(name) || ss.insertSheet(name);
   if (t.getLastRow() === 0) { t.appendRow(head); t.setFrozenRows(1); }

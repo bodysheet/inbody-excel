@@ -388,3 +388,7 @@ test('혈압, 혈당: 시트 탭 -> 사람, 달마다 횟수와 평균 (빈 맥�
   assert.deepEqual(L.monthAvg(gl, L.VITALS.혈당).map(o => [o.month, o.n, ...o.avg]), [['2026-07', 3, 106, 150, null]]);
   assert.throws(() => L.vitalRecs([['이름', '측정일']], '혈압'), /혈압 탭이 아닙니다/);
 });
+
+test('제출 서버 코드: 맨 위 함수가 setup (Apps Script 함수 칸은 맨 위 함수가 처음에 골라져 있어 그냥 실행해도 setup)', () => {
+  assert.equal(/^function (\w+)/m.exec(appScript())[1], 'setup');
+});
