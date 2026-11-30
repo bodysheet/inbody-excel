@@ -144,10 +144,10 @@ git config --global pull.rebase false</pre>
     <tr><td>lib.js</td><td>계산만: QR 글자 해석(parseIBData), 사람별 기준/최근 묶기(people), 변화 계산(change), 분기 제목, 걸음수 집계(parseSteps), 작업 파일(saveData, loadData), 설문 링크(formLink), 응답 CSV(formRows)</td></tr>
     <tr><td>qr.js</td><td>QR 글자 읽기: 안드로이드 내장 인식(readNative), jsQR(readQR 사진, readFrame 카메라 장면), ZXing(readZX). 두 페이지가 같이 씀</td></tr>
     <tr><td>test-qr.html</td><td>휴대폰 카메라 시험용 가짜 QR 페이지 (PC 화면에 띄우고 비춰 봄)</td></tr>
-    <tr><td>submit.html, submit.js</td><td>각자 휴대폰 카메라로 QR 을 비추거나 사진을 찍어, 값이 채워진 구글 설문을 여는 제출 페이지</td></tr>
-    <tr><td>config.js</td><td>기본 설문(주소에 # 이 없을 때 쓰는 설문의 짧은 표시). 설문을 새로 만들면 실행 로그 1번 주소의 # 뒤를 넣음</td></tr>
+    <tr><td>submit.html, submit.js</td><td>각자 휴대폰 카메라로 QR 을 비추거나 사진을 찍어 값, 결과지 사진을 담당자의 제출 서버로 보내는 제출 페이지</td></tr>
+    <tr><td>config.js</td><td>기본 제출 서버(주소에 # 이 없을 때 쓰는 웹 앱 번호)</td></tr>
     <tr><td>manager.html, manager-img/, manager.pdf</td><td>담당자 안내 (사이트 머리 오른쪽에서 받음)</td></tr>
-    <tr><td>formscript.js</td><td>담당자가 script.new 에서 실행할 설문 만들기 코드(Apps Script)를 만들어 줌</td></tr>
+    <tr><td>appscript.js</td><td>담당자가 script.new 에 붙여 넣는 제출 서버 코드(Apps Script 웹 앱: 응답 시트, 사진 폴더)</td></tr>
     <tr><td>lib.test.js, cases.test.js</td><td>lib.js 시험 (npm test, 29건: QR 여러 꼴, 2분기, 3분기 엑셀 숫자 재현, 날짜 꼴, CSV, 작업 파일, 설문 링크)</td></tr>
     <tr><td>tools/serve.js</td><td>띄워 보기용 작은 서버 (npm start)</td></tr>
     <tr><td>vendor/</td><td>라이브러리 ExcelJS 4.4.0(엑셀), jsQR 1.4.0(QR), zxing-wasm 3.1.6(QR, 내장 인식 없는 기기에서 필요할 때만 받음). 고치지 않음</td></tr>
@@ -169,7 +169,7 @@ git config --global pull.rebase false</pre>
     <tr><td>걸음수 입력 형식</td><td>lib.js <code>parseSteps</code>, app.js <code>// ---- 걸음수</code> 아래</td></tr>
     <tr><td>화면 글자, 모양</td><td>index.html</td></tr>
     <tr><td>다른 인바디 기종</td><td>lib.js <code>parseIBData</code> (지금은 InBody 270 만)</td></tr>
-    <tr><td>설문 질문, 동의 문구</td><td>formscript.js (질문 이름에 이름, 측정일, 체지방률, 골격근량, 인바디점수 낱말은 남김. 이미 만든 설문은 구글 설문에서 직접 고침)</td></tr>
+    <tr><td>동의 문구, 시트 칸</td><td>submit.html(동의 문구), appscript.js(시트 칸, 검사). 시트 칸 이름에 이름, 측정일, 체지방률, 골격근량, 인바디점수 낱말은 남김. 서버 코드를 고치면 담당자가 다시 배포(배포 관리 -> 새 버전)</td></tr>
     <tr><td>제출 페이지 글자, 모양</td><td>submit.html</td></tr>
   </tbody>
 </table>
@@ -261,8 +261,8 @@ git config --global pull.rebase false</pre>
   <tbody>
     <tr><td>사진 넣기</td><td>결과지 사진을 끌어 놓기. QR 에서 값을 읽고, 같은 사진 두 번은 건너뜀</td></tr>
     <tr><td>작업 저장, 이어 하기</td><td>머리의 작업 저장 -> <code>인바디작업_날짜_시각.json</code>. 그 파일을 사진 자리에 놓으면 표가 되살아남(사진은 빠지고 값만)</td></tr>
-    <tr><td>각자 제출받기</td><td>"각자 휴대폰으로 제출받기" 를 펼쳐 설문 만들기 코드 복사 -> script.new 에서 실행 -> 로그의 제출 페이지 주소를 공유 -> 각자 찍어서 설문 제출</td></tr>
-    <tr><td>설문 응답 넣기</td><td>응답 시트 -> 파일 -> 다운로드 -> CSV -> 사진 자리에 놓기. 이름으로 사진 행과 묶임</td></tr>
+    <tr><td>각자 제출받기</td><td>"각자 휴대폰으로 제출받기" 를 펼쳐 제출 서버 코드 복사 -> script.new 에서 setup 실행 -> 웹 앱 배포 -> 웹 앱 URL 을 붙여 나온 제출 주소를 공유 -> 각자 QR 비추고 제출</td></tr>
+    <tr><td>응답 넣기</td><td>응답 시트 -> 파일 -> 다운로드 -> CSV -> 사진 자리에 놓기. 이름으로 사진 행과 묶이고, QR 과 다른 값, 직접 입력은 주황 줄</td></tr>
     <tr><td>시험 자료</td><td>진짜 결과지 사진은 쓰지 않습니다(회원번호). 가짜 QR 은 lib.test.js 의 QR 글자로 만듭니다</td></tr>
   </tbody>
 </table>
@@ -286,7 +286,7 @@ git config --global pull.rebase false</pre>
 <h2>8. 지킬 것</h2>
 <ul>
   <li>저장소가 공개입니다. 인바디 결과지 사진, 받은 엑셀, 작업 저장 JSON, 설문 응답 CSV 는 올리지 않습니다(이름, 회원번호, 측정값). <code>.gitignore</code> 가 jpg, png, webp, heic, xlsx, 인바디작업_*.json 을 막고 있으니 이름을 바꿔 올리지 않게 합니다</li>
-  <li>사진과 값은 브라우저 안에서만 처리합니다. 외부 서버로 보내는 코드를 넣지 않습니다(index.html, submit.html 의 CSP 가 이 사이트 밖으로의 요청을 막음. <code>connect-src 'self'</code> 는 ZXing wasm 파일 받기용). 설문은 값이 채워진 주소로 이동만 합니다</li>
+  <li>엑셀 페이지는 사진과 값을 브라우저 안에서만 처리합니다. 제출 페이지는 담당자의 제출 서버(script.google.com)로만 보냅니다. 다른 외부 서버로 보내는 코드를 넣지 않습니다(CSP 가 막음)</li>
   <li>라이브러리는 CDN 주소가 아니라 vendor/ 에 파일로 넣고 index.html 에 script 로 붙입니다(CDN 은 CSP 에 막힘)</li>
   <li>main 에 바로 올리면 바로 배포됩니다. 올리기 전에 띄워 보기와 npm test 를 합니다</li>
   <li>이 가이드를 고치면 guide.html 을 크롬, 엣지로 열고 Ctrl+P -&gt; 대상 PDF로 저장 -&gt; guide.pdf 로 덮어씁니다</li>

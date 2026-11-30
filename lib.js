@@ -104,8 +104,8 @@ export function parseSteps(text) {
   return { months, rows };
 }
 
-// ---- 작업 파일(JSON): 중간에 저장했다가 불러와 이어서 한다. 사진은 넣지 않는다(값만)
-const FIELDS = ['file', 'from', 'qr', 'name', 'id', 'date', 'pbf', 'smm', 'score', 'note'];
+// ---- 작업 파일(JSON): 중간에 저장했다가 불러와 이어서 한다. 사진 자체는 넣지 않는다(값과 사진 링크만)
+const FIELDS = ['file', 'from', 'qr', 'name', 'id', 'date', 'pbf', 'smm', 'score', 'note', 'photo'];
 export const rowKey = r => r.qr || [r.file, r.name, r.id, r.date, r.pbf, r.smm, r.score].join('|');
 
 export function saveData(title, rows, steps) {
@@ -122,38 +122,33 @@ export function loadData(text) {
   return { title: String(d.title ?? ''), steps: String(d.steps ?? ''), rows };
 }
 
-// ---- 구글 설문 연동
-// 설문 '사전 입력 링크'를 만들 때 각 칸에 질문 이름(이름, 측정일, 체지방률, 골격근량, 인바디점수)을 그대로 써 두면
-// 그 자리를 찾아 값으로 바꾼다. 응답 CSV 도 같은 이름이 들어간 칸을 찾는다
+// ---- 제출 서버: 담당자가 만든 Apps Script 웹 앱 (appscript.js 의 코드)
+// 웹 앱 주소 https://script.google.com/macros/s/<번호>/exec (회사 구글 계정이면 /a/macros/<도메인>/s/<번호>/exec)
+// 제출 페이지 주소에는 짧게 '<번호>' 또는 '<도메인>~<번호>' 만 붙인다
+export function appSpec(url) {
+  const m = /^https:\/\/script\.google\.com\/(?:a\/macros\/([\w.-]+)\/|macros\/)s\/([\w-]{20,})\/exec\/?(?:\?.*)?$/.exec(String(url ?? '').trim());
+  return !m ? '' : m[1] ? `${m[1]}~${m[2]}` : m[2];
+}
+export function appUrl(spec) {
+  const m = /^(?:([\w.-]+)~)?([\w-]{20,})$/.exec(String(spec ?? '').trim());
+  return !m ? '' : m[1] ? `https://script.google.com/a/macros/${m[1]}/s/${m[2]}/exec` : `https://script.google.com/macros/s/${m[2]}/exec`;
+}
+
+// QR 글자에서 회원번호(전화번호)를 지운다: 담당자가 값을 대조하는 데는 필요 없음
+export const stripId = qr => String(qr ?? '').replace(/(IBData=270-.{12})[^!]*/, '$1');
+
+// 제출된 값이 함께 온 QR 글자와 다르면 무엇이 다른지 (참가자가 숫자를 고쳐 보낸 경우)
+export function qrMismatch(r) {
+  if (!r.qr) return '';
+  const v = parseIBData(r.qr);
+  if (!v) return 'QR 글자 이상';
+  const bad = [['측정일', normDate(r.date) === v.date], ['체지방률', num(r.pbf) === v.pbf], ['골격근량', num(r.smm) === v.smm], ['점수', num(r.score) === v.score]]
+    .filter(([, same]) => !same).map(([k]) => k);
+  return bad.length ? `QR 과 다름: ${bad.join(', ')}` : '';
+}
+
+// 응답 시트 CSV 의 칸 이름 (이 낱말이 들어간 칸을 찾음)
 export const FORM_KEYS = { name: '이름', date: '측정일', pbf: '체지방률', smm: '골격근량', score: '인바디점수' };
-// 있으면 채우는 칸: 입력 방법(QR 로 채움 / 직접 입력). 이 칸이 없는 예전 설문도 그대로 동작
-export const FORM_OPT = { how: '입력 방법' };
-const ALL_KEYS = { ...FORM_KEYS, ...FORM_OPT };
-
-// 짧은 설문 표시 '설문번호.이름칸.측정일칸.체지방칸.골격근칸.점수칸[.입력방법칸]' -> 사전 입력 링크. 모양이 틀리면 ''
-export function formSpec(spec) {
-  const [id, ...e] = String(spec ?? '').trim().split('.');
-  if (!/^[\w-]{20,}$/.test(id) || e.length < 5 || e.length > 6 || !e.every(x => /^\d{3,}$/.test(x))) return '';
-  const keys = Object.values(ALL_KEYS);
-  return `https://docs.google.com/forms/d/e/${id}/viewform?usp=pp_url` + e.map((x, i) => `&entry.${x}=${encodeURIComponent(keys[i])}`).join('');
-}
-
-export function formReady(template) {
-  try {
-    const u = new URL(template);
-    const vals = [...u.searchParams.values()];
-    return u.protocol === 'https:' && u.hostname === 'docs.google.com' && Object.values(FORM_KEYS).every(p => vals.includes(p));
-  } catch { return false; }
-}
-
-export function formLink(template, v) {
-  const u = new URL(template);
-  for (const [k, p] of [...u.searchParams]) {
-    const f = Object.keys(ALL_KEYS).find(f => ALL_KEYS[f] === p);
-    if (f) u.searchParams.set(k, String(v[f] ?? ''));
-  }
-  return u.href;
-}
 
 // 따옴표, 칸 안 쉼표, 줄바꿈을 지키는 CSV 읽기 (구글 시트 "CSV 로 다운로드" 기준)
 export function parseCSV(text) {
@@ -176,19 +171,24 @@ export function parseCSV(text) {
   return out;
 }
 
-// 설문 응답 CSV -> 사진 표 행. 첫 칸(타임스탬프)을 파일 칸에 넣어 응답마다 다르게
+// 응답 시트 CSV -> 사진 표 행. 첫 칸(제출 시각)을 파일 칸에 넣어 응답마다 다르게
+// 입력 방법, 사진(드라이브 링크), QR 확인(회원번호 지운 QR 글자) 칸은 있으면 쓴다(예전 구글 설문 응답에는 없음)
 export function formRows(text) {
   const [head = [], ...body] = parseCSV(text.replace(/^﻿/, ''));
   const col = Object.fromEntries(Object.entries(FORM_KEYS).map(([k, p]) => [k, head.findIndex(h => h.includes(p))]));
-  if (Object.values(col).some(i => i < 0)) throw new Error('설문 응답 CSV 가 아닙니다 (이름, 측정일, 체지방률, 골격근량, 인바디점수 칸이 있어야 합니다)');
-  const how = head.findIndex(h => h.includes(FORM_OPT.how)); // 예전 설문은 없음
+  if (Object.values(col).some(i => i < 0)) throw new Error('응답 시트 CSV 가 아닙니다 (이름, 측정일, 체지방률, 골격근량, 인바디점수 칸이 있어야 합니다)');
+  const at = w => head.findIndex(h => h.includes(w)), how = at('입력 방법'), pic = at('사진'), qr = at('QR');
   return body.filter(r => r.some(c => c.trim())).map(r => {
-    const manual = how >= 0 && (r[how] ?? '').trim() !== 'QR';
-    return {
-      file: `설문 ${r[0] ?? ''}`, from: how < 0 ? '설문' : manual ? '' : '설문(QR)', qr: '', id: '', note: manual ? '직접 입력' : '',
-      ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, (r[i] ?? '').trim()])),
+    const get = i => (i >= 0 ? (r[i] ?? '').trim() : '');
+    const row = {
+      file: `제출 ${r[0] ?? ''}`, qr: get(qr), id: '', photo: get(pic),
+      ...Object.fromEntries(Object.entries(col).map(([k, i]) => [k, get(i)])),
       date: normDate(r[col.date]),
     };
+    const manual = how >= 0 && get(how) !== 'QR', diff = qrMismatch(row);
+    row.from = how < 0 ? '제출' : manual ? '' : '제출(QR)';
+    row.note = diff || (manual ? '직접 입력' : '');
+    return row;
   });
 }
 

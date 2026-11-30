@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<!-- 사진과 회원번호는 휴대폰 밖으로 안 나감: 외부 요청 금지(connect-src 는 이 사이트 파일만, ZXing wasm 받기용), 설문은 링크 이동으로만 연다 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- 값과 결과지 사진은 담당자의 제출 서버(구글 Apps Script 웹 앱)로만 보낸다. 그 밖으로의 요청은 막음 (connect-src 'self' 는 ZXing wasm 받기용) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>인바디 결과 제출</title>
 <style>
   :root { --blue: #0055a6; --line: #c9d3e0; --muted: #667; }
@@ -25,8 +25,11 @@
   .card img { width: 100%; max-height: 200px; object-fit: contain; background: #eef2f7; border-radius: 6px; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0; }
   dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
-  label.name { display: block; margin-top: 6px; }
-  label.name input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+  .field { display: block; margin-top: 8px; }
+  .field input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-weight: 600; }
+  .agree input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
+  .agree small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
   .note { color: var(--muted); font-size: 13px; }
   .cambtn { margin: 0 0 10px; }
   .cam { position: relative; margin: 0 0 10px; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 70vh; }
@@ -36,6 +39,8 @@
   .cam .tip { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 14px; text-align: center; }
   .manual { display: block; margin: 18px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
   .manual.strong { padding: 14px; border-radius: 10px; background: #fff; border: 2px solid var(--muted); color: #1b1f24; font-weight: 600; text-decoration: none; }
+  .done { text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 14px; }
+  .done b { display: block; font-size: 22px; color: #1d7a34; margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -43,8 +48,7 @@
 <main>
   <ol>
     <li><b>카메라로 QR 비추기</b>를 누르고 결과지 오른쪽 QR 을 네모 안에 크게 비춥니다 (저절로 읽힘)</li>
-    <li>이름을 넣고 <b>설문으로 보내기</b></li>
-    <li>설문에서 동의를 체크하고 제출합니다</li>
+    <li>이름을 넣고 동의 2개를 체크한 뒤 <b>제출</b></li>
   </ol>
   <button class="go cambtn" id="camBtn" hidden>카메라로 QR 비추기</button>
   <div class="cam" id="cam" hidden>
@@ -53,21 +57,37 @@
     <button class="close" id="camClose" aria-label="카메라 닫기">닫기</button>
     <p class="tip">결과지 오른쪽 QR 을 네모 안에 크게 비추세요. 읽히면 저절로 닫힙니다.</p>
   </div>
-  <label class="pick"><input type="file" id="photo" accept="image/*" hidden>결과지 사진 찍기 / 고르기</label>
+  <label class="pick" id="pick"><input type="file" id="photo" accept="image/*" hidden>결과지 사진 찍기 / 고르기</label>
   <p id="msg" role="status"></p>
   <div class="card" id="card" hidden>
-    <img id="thumb" alt="고른 결과지">
-    <dl>
+    <img id="thumb" alt="제출할 결과지 사진" hidden>
+    <dl id="vals">
       <dt>측정일</dt><dd id="v-date"></dd>
       <dt>체지방률</dt><dd id="v-pbf"></dd>
       <dt>골격근량</dt><dd id="v-smm"></dd>
       <dt>인바디점수</dt><dd id="v-score"></dd>
     </dl>
-    <label class="name">이름<input id="name" autocomplete="name" placeholder="홍길동"></label>
-    <button class="go" id="go" disabled>설문으로 보내기</button>
+    <div id="mform" hidden>
+      <p class="note">QR 을 못 읽을 때만 씁니다. 결과지 사진을 꼭 붙여 주세요(담당자가 사진과 대조합니다).</p>
+      <label class="field">결과지 사진 (필수)<input type="file" id="mphoto" accept="image/*"></label>
+      <label class="field">측정일<input type="date" id="m-date"></label>
+      <label class="field">체지방률(%)<input id="m-pbf" inputmode="decimal" placeholder="예: 22.5"></label>
+      <label class="field">골격근량(kg)<input id="m-smm" inputmode="decimal" placeholder="예: 31.8"></label>
+      <label class="field">인바디점수<input id="m-score" inputmode="numeric" placeholder="예: 75"></label>
+    </div>
+    <label class="field">이름<input id="name" autocomplete="name" placeholder="홍길동"></label>
+    <label class="agree"><input type="checkbox" id="agree1"><span>개인정보 수집, 이용 동의 (필수)<small>수집 항목: 이름, 측정일, 결과지 사진(회원번호가 보일 수 있음) / 목적: 분기별 인바디 변화 집계와 확인 / 보유 기간: <span class="keep">분기 결과 정리 후 삭제</span></small></span></label>
+    <label class="agree"><input type="checkbox" id="agree2"><span>민감정보(건강정보) 처리 동의 (필수)<small>처리 항목: 체지방률, 골격근량, 인바디점수 / 목적: 분기별 인바디 변화 집계와 확인 / 보유 기간: <span class="keep">분기 결과 정리 후 삭제</span></small></span></label>
+    <p class="note">동의하지 않을 수 있으며, 그 경우 제출되지 않고 집계에서 빠집니다.</p>
+    <button class="go" id="go" disabled>제출</button>
+  </div>
+  <div class="done" id="done" hidden>
+    <b>제출되었습니다</b>
+    <span>담당자에게 값과 결과지 사진이 전달되었습니다.</span>
+    <button class="go" id="again">다른 결과 제출하기</button>
   </div>
   <a id="manual" class="manual" href="#" hidden>사진을 못 찍거나 QR 이 계속 안 읽히면 직접 입력해서 제출</a>
-  <p class="note">사진과 회원번호(전화번호)는 이 휴대폰 밖으로 나가지 않습니다. 설문에는 이름, 측정일, 체지방률, 골격근량, 인바디점수만 들어갑니다.</p>
+  <p class="note">결과지 사진과 값은 담당자의 구글 드라이브, 시트로만 보내집니다. 회원번호(전화번호)는 값으로 보내지 않습니다(사진에는 보일 수 있음).</p>
 </main>
 <script src="vendor/jsQR.js"></script>
 <script type="module" src="submit.js"></script>

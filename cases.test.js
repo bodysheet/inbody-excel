@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './lib.js';
-import { formScript } from './formscript.js';
+import { appScript } from './appscript.js';
 
 const BASE = 'https://qrcode.inbody.com?IBData=270-00000000000001000000000!!!!!!!!!!!!!!!!!17500400M20260701080000013901160142048304000489012800920185051004330529069708250654088410720398107901111023601560840820-0005-0005!0000187500830080009005120841072905000000000000000000003254328202372497252728592882020521742209PASS00129004450115048103690769022000200150008511121001111221111100820270-2DM-0416!!!!0185023000000100020010700';
 
@@ -119,22 +119,22 @@ test('CSV 읽기: 따옴표, 칸 안 쉼표, 줄바꿈, 빈 칸, 끝 줄바꿈 �
   assert.deepEqual(L.parseCSV('only'), [['only']]);
 });
 
-test('설문 응답: 칸 순서가 달라도, 칸이 더 있어도, 시트 날짜 꼴도', () => {
+test('응답 시트: 칸 순서가 달라도, 칸이 더 있어도, 시트 날짜 꼴도', () => {
   const csv = '인바디점수,동의,이름,골격근량(kg),비고,측정일,체지방률(%),타임스탬프\r\n84,동의합니다,"홍, 길동",39.8,,2026. 11. 4 오전 7:49:00,15.6,x\r\n71,동의합니다,김,30\r\n';
   const r = L.formRows(csv);
   assert.equal(r.length, 2);
   assert.deepEqual([r[0].name, r[0].date, r[0].pbf, r[0].smm, r[0].score], ['홍, 길동', '2026-11-04 07:49', '15.6', '39.8', '84']);
   assert.deepEqual([r[1].name, r[1].date, r[1].pbf], ['김', '', '']); // 모자란 칸은 빈 값
-  assert.throws(() => L.formRows(''), /설문 응답 CSV/);
+  assert.throws(() => L.formRows(''), /응답 시트 CSV/);
 });
 
-test('설문 응답: UTF-8, 엑셀에서 다시 저장한 CP949 둘 다', () => {
+test('응답 시트: UTF-8, 엑셀에서 다시 저장한 CP949 둘 다', () => {
   const cp949 = Buffer.from('xbjA0726xcbHwSzAzLinLMP4waTAzyzDvMH2uea3/CglKSyw8bDdsdm3rihrZykswM652bXwwaG89g0KMjAyNi4gMTEuIDI5IL/AyMQgODoxNTozMizIq7Hmtb8sMjAyNi4gMTEuIDQgv8DA/CA3OjQ5OjAwLDE1LjYsMzkuOCw4NA0K', 'base64');
   for (const buf of [cp949, new TextEncoder().encode('﻿이름,측정일,체지방률,골격근량,인바디점수\n홍길동,2026-11-04 07:49,15.6,39.8,84\n')]) {
     const [r] = L.formRowsFromBytes(buf);
     assert.deepEqual([r.name, r.date, r.score], ['홍길동', '2026-11-04 07:49', '84']);
   }
-  assert.throws(() => L.formRowsFromBytes(new TextEncoder().encode('a,b\n1,2')), /설문 응답 CSV/);
+  assert.throws(() => L.formRowsFromBytes(new TextEncoder().encode('a,b\n1,2')), /응답 시트 CSV/);
 });
 
 test('작업 파일: 여러 행 왕복, 다른 파일 거부, 긴 글자 자름', () => {
@@ -146,27 +146,6 @@ test('작업 파일: 여러 행 왕복, 다른 파일 거부, 긴 글자 자름'
   assert.equal(L.loadData(JSON.stringify({ app: 'inbody-excel', rows: [{ name: 'x'.repeat(5000) }] })).rows[0].name.length, 2000);
 });
 
-const TPL = 'https://docs.google.com/forms/d/e/ID/viewform?usp=pp_url&entry.1=' + ['이름', '측정일', '체지방률', '골격근량', '인바디점수'].map((p, i) => (i ? `&entry.${i + 1}=` : '') + encodeURIComponent(p)).join('');
-test('설문 링크: 특수 글자 이름, 빈 값(직접 입력), https 만', () => {
-  assert.equal(L.formReady(TPL), true);
-  assert.equal(L.formReady(TPL.replace('https:', 'http:')), false);
-  assert.equal(L.formReady('not a url'), false);
-  const name = '김&이=박#1 + 😀';
-  const u = new URL(L.formLink(TPL, { name, date: '2026-11-04 07:49', pbf: 15.6, smm: 39.8, score: 84 }));
-  assert.equal(u.searchParams.get('entry.1'), name);
-  assert.equal(u.searchParams.get('usp'), 'pp_url');
-  const blank = new URL(L.formLink(TPL, { name: '', date: '', pbf: '', smm: '', score: '' }));
-  assert.deepEqual([1, 2, 3, 4, 5].map(i => blank.searchParams.get(`entry.${i}`)), ['', '', '', '', '']); // 자리 표시 글자가 남지 않음
-});
-
-test('설문 만들기 코드: 주소 검사, 자리 표시 글자, 보유 기간 줄', () => {
-  const code = formScript('https://bodysheet.github.io/inbody-excel/submit.html');
-  assert.match(code, /const P = \{"name":"이름","date":"측정일","pbf":"체지방률","smm":"골격근량","score":"인바디점수","how":"입력 방법"\}/);
-  assert.match(code, /const KEEP = /);
-  for (const bad of ['https://bodysheet.github.io/inbody-excel/submit.html로', 'submit.html', 'https://x/index.html'])
-    assert.throws(() => new Function('FormApp', 'SpreadsheetApp', 'console', formScript(bad) + '\nmakeForm();')(), /SUBMIT_PAGE/, bad);
-});
-
 test('사람 묶기: 같은 측정일 두 번 제출은 하나로 (나중 것), 한 번뿐이면 기준만', () => {
   const ps = L.people([
     R({ name: '김', date: '2026-09-20 08:00', pbf: '22', smm: '30', score: '70' }),
@@ -176,18 +155,86 @@ test('사람 묶기: 같은 측정일 두 번 제출은 하나로 (나중 것), 
   assert.equal(ps[0].base.pbf, 22.5);
 });
 
-test('짧은 설문 표시 -> 사전 입력 링크', () => {
-  const id = '1FAIpQLSf6nenN90jEVHi5hAHG2Rn22b2ZfT96HDT0HpUnZSeCeqZQzA';
-  const t5 = L.formSpec(`${id}.1991326198.103372913.1604050995.596560532.138390771`);
-  assert.equal(L.formReady(t5), true);
-  assert.equal(new URL(L.formLink(t5, { name: '김', how: 'QR' })).searchParams.has('entry.0'), false); // 입력 방법 칸 없는 설문은 how 무시
-  const t6 = L.formSpec(`${id}.1.2.3.4.5.6`.replace(/\.(\d)/g, '.10$1'));
-  assert.equal(new URL(L.formLink(t6, { name: '김', date: '', pbf: '', smm: '', score: '', how: '직접 입력' })).searchParams.get('entry.106'), '직접 입력');
-  for (const bad of ['', 'abc', `${id}.1`, `${id}.1001.1002.1003.1004`, `${id}.1001.1002.1003.1004.x005`, `short.1001.1002.1003.1004.1005`, `${id}.1001.1002.1003.1004.1005.1006.1007`])
-    assert.equal(L.formSpec(bad), '', bad);
+
+test('제출 서버 주소 <-> 짧은 표시 (개인, 회사 구글 계정)', () => {
+  const id = 'AKfycbx' + 'A1b2C3d4E5f6G7h8I9j0'.repeat(3);
+  assert.equal(L.appSpec(`https://script.google.com/macros/s/${id}/exec`), id);
+  assert.equal(L.appSpec(` https://script.google.com/a/macros/example.co.kr/s/${id}/exec `), `example.co.kr~${id}`);
+  assert.equal(L.appUrl(id), `https://script.google.com/macros/s/${id}/exec`);
+  assert.equal(L.appUrl(`example.co.kr~${id}`), `https://script.google.com/a/macros/example.co.kr/s/${id}/exec`);
+  for (const bad of ['', 'abc', `https://script.google.com/macros/s/${id}/dev`, `http://script.google.com/macros/s/${id}/exec`, `https://evil.example/macros/s/${id}/exec`, 'short~abc'])
+    assert.equal(L.appSpec(bad) || L.appUrl(bad), '', bad);
 });
 
-test('설문 응답: 입력 방법 칸이 있으면 직접 입력 행 표시', () => {
-  const r = L.formRows('타임스탬프,이름,측정일,체지방률,골격근량,인바디점수,입력 방법\n1,가,2026-11-04 07:49,15,30,80,QR\n2,나,2026-11-04,16,31,81,직접 입력\n3,다,2026-11-04,17,32,82,\n');
-  assert.deepEqual(r.map(x => [x.from, x.note]), [['설문(QR)', ''], ['', '직접 입력'], ['', '직접 입력']]);
+test('QR 글자에서 회원번호 지우기, 값 대조 (조작 감지)', () => {
+  const q = L.stripId(mk({ id: '01012345678' }));
+  assert.ok(!q.includes('01012345678'));
+  assert.equal(L.parseIBData(q).id, '');
+  assert.equal(L.parseIBData(q).pbf, 15.6); // 값은 그대로
+  const row = { qr: q, date: '2026-07-01 08:00', pbf: '15.6', smm: '39.8', score: '84' };
+  assert.equal(L.qrMismatch(row), '');
+  assert.equal(L.qrMismatch({ ...row, pbf: '12.0', score: '90' }), 'QR 과 다름: 체지방률, 점수');
+  assert.equal(L.qrMismatch({ ...row, date: '2026. 7. 1 오전 8:00:00' }), ''); // 시트 날짜 꼴도 같은 날로
+  assert.equal(L.qrMismatch({ ...row, qr: 'https://example.com' }), 'QR 글자 이상');
+  assert.equal(L.qrMismatch({ ...row, qr: '' }), '');
+});
+
+test('응답 시트: 입력 방법, 사진 링크, QR 확인 칸 -> 직접 입력과 고친 값 표시', () => {
+  const q = L.stripId(mk());
+  const csv = '제출 시각,이름,측정일,체지방률(%),골격근량(kg),인바디점수,입력 방법,사진,QR 확인,"개인정보 수집, 이용 동의",민감정보(건강정보) 처리 동의\n' +
+    `1,가,2026-07-01 08:00,15.6,39.8,84,QR,https://drive.google.com/file/d/A/view,${q},동의합니다,동의합니다\n` +
+    `2,나,2026-07-01 08:00,12.0,39.8,84,QR,https://drive.google.com/file/d/B/view,${q},동의합니다,동의합니다\n` +
+    '3,다,2026-11-04,16,31,81,직접 입력,https://drive.google.com/file/d/C/view,,동의합니다,동의합니다\n';
+  const r = L.formRows(csv);
+  assert.deepEqual(r.map(x => [x.from, x.note, x.photo.slice(-7)]), [['제출(QR)', '', '/A/view'], ['제출(QR)', 'QR 과 다름: 체지방률', '/B/view'], ['', '직접 입력', '/C/view']]);
+  assert.equal(r[0].qr, q);
+});
+
+// 제출 서버 코드를 구글 기능 흉내로 실행
+function server() {
+  const props = {}, rows = [], files = [], sheet = { appendRow: a => rows.push(a), setName: () => sheet, setFrozenRows() {} };
+  const g = {
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperties: o => Object.assign(props, o) }) },
+    SpreadsheetApp: { create: () => ({ getSheets: () => [sheet], getId: () => 'SS', getUrl: () => 'SSURL' }), openById: () => ({ getSheets: () => [sheet], getUrl: () => 'SSURL' }) },
+    DriveApp: { createFolder: () => ({ getId: () => 'FD', getUrl: () => 'FDURL' }), getFolderById: () => ({ createFile: b => (files.push(b), { getUrl: () => 'https://drive.google.com/file/d/' + files.length + '/view' }) }) },
+    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    console: { log() {} },
+  };
+  const api = new Function(...Object.keys(g), appScript() + '\nreturn { setup, doGet, doPost };')(...Object.values(g));
+  const post = d => api.doPost({ postData: { contents: JSON.stringify(d) } });
+  return { api, post, rows, files, props };
+}
+const good = { name: '홍길동', date: '2026-07-01 08:00', pbf: 15.6, smm: 39.8, score: 84, how: 'QR', qr: 'Q', photo: Buffer.from('jpg').toString('base64'), agree1: true, agree2: true };
+
+test('제출 서버: setup 전에는 거절, setup 뒤 정상 제출 (시트 한 줄 + 사진)', () => {
+  const s = server();
+  assert.equal(s.post(good).ok, false);
+  s.api.setup();
+  assert.deepEqual(s.props, { sheet: 'SS', folder: 'FD' });
+  assert.equal(s.rows.length, 1); // 머리 줄
+  assert.deepEqual(s.api.doGet(), { ok: true, app: 'inbody', keep: '분기 결과 정리 후 삭제' });
+  assert.deepEqual(s.post(good), { ok: true });
+  const row = s.rows[1];
+  assert.equal(row.length, 11);
+  assert.deepEqual(row.slice(1), ['홍길동', "'2026-07-01 08:00", 15.6, 39.8, 84, 'QR', 'https://drive.google.com/file/d/1/view', 'Q', '동의합니다', '동의합니다']);
+  assert.equal(s.files[0].name, '2026-07-01 08_00 홍길동.jpg');
+  assert.equal(String(s.files[0].bytes), 'jpg');
+  s.api.setup(); // 두 번 실행해도 시트를 또 만들지 않음
+  assert.equal(s.rows.length, 2);
+});
+
+test('제출 서버: 동의 없음, 이름 없음, 이상한 숫자, 사진 없는 직접 입력은 거절, 수식 글자는 막음', () => {
+  const s = server(); s.api.setup();
+  for (const [bad, why] of [[{ agree2: false }, /동의/], [{ name: ' ' }, /이름/], [{ pbf: 'abc' }, /숫자/], [{ score: -1 }, /숫자/], [{ date: '' }, /측정일/], [{ how: '직접 입력', photo: '' }, /사진/]]) {
+    const r = s.post({ ...good, ...bad });
+    assert.equal(r.ok, false); assert.match(r.error, why);
+  }
+  assert.equal(s.rows.length, 1);
+  assert.equal(s.post({ ...good, name: '=HYPERLINK("x")', qr: '+1' }).ok, true);
+  assert.equal(s.rows[1][1], "'=HYPERLINK(\"x\")");
+  assert.equal(s.rows[1][8], "'+1");
+  assert.equal(s.post({ ...good, how: '아무거나', photo: '' }).ok, false); // QR 이 아니면 직접 입력으로 보고 사진 필수
+  assert.equal(s.api.doPost({ postData: { contents: 'not json' } }).ok, false);
 });

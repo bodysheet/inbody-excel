@@ -1,6 +1,6 @@
-import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey } from './lib.js';
+import { parseIBData, people, quarterTitle, parseSteps, RATE, saveData, loadData, formRowsFromBytes, rowKey, appSpec } from './lib.js';
 import { readQR } from './qr.js';
-import { formScript } from './formscript.js';
+import { appScript } from './appscript.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -79,15 +79,25 @@ $('#save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-// 설문 만들기 코드: 이 사이트의 제출 페이지 주소를 넣어 복사. 클립보드가 막히면 글상자에 보여 줌
+// 제출 서버 코드 복사. 클립보드가 막히면 글상자에 보여 줌
 $('#copyForm').onclick = async () => {
-  const code = formScript(new URL('submit.html', location.href).href);
+  const code = appScript();
   try {
     await navigator.clipboard.writeText(code);
     $('#copyForm').textContent = '복사했습니다';
   } catch {
     Object.assign($('#formCode'), { hidden: false, value: code }).select();
   }
+};
+
+// 웹 앱 URL -> 사람들에게 보낼 제출 주소 (submit.html#웹앱번호)
+$('#appUrl').oninput = e => {
+  const spec = appSpec(e.target.value), out = $('#appOut');
+  if (!e.target.value.trim()) return (out.textContent = '');
+  if (!spec) return (out.textContent = ' 웹 앱 URL 이 아닙니다 (https://script.google.com/macros/s/.../exec)');
+  const link = new URL('submit.html', location.href).href + '#' + spec;
+  out.innerHTML = `<br>제출 주소: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a> <button class="main" id="copyLink">주소 복사</button>`;
+  $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); $('#copyLink').textContent = '복사했습니다'; } catch { prompt('복사해 쓰세요', link); } };
 };
 
 // ---- 사진 표 (모든 칸 고칠 수 있음)
@@ -97,7 +107,7 @@ function render() {
   $('#photos').innerHTML = !rows.length ? '' :
     `<tr><th>사진</th>${COLS.map(c => `<th>${c[1]}</th>`).join('')}<th>상태</th><th></th></tr>` +
     rows.map((r, i) => `<tr class="${r.note ? 'warn' : ''}">
-      <td>${r.url ? `<a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a>` : `<span title="${esc(r.file)}">-</span>`}</td>
+      <td>${r.url ? `<a href="${r.url}" target="_blank" title="${esc(r.file)}"><img src="${r.url}" alt="${esc(r.file)}"></a>` : /^https:\/\//.test(r.photo || '') ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener">사진 보기</a>` : `<span title="${esc(r.file)}">-</span>`}</td>
       ${COLS.map(([k, label, cl, size]) => `<td class="${cl}"><input size="${size}" data-i="${i}" data-k="${k}" value="${esc(r[k])}" aria-label="${label}"${cl ? '' : ' inputmode="decimal"'}></td>`).join('')}
       <td class="l">${esc(r.note || r.from)}</td><td><button class="x" data-del="${i}" title="이 사진 빼기">×</button></td></tr>`).join('');
   if (!$('#title').dataset.touched) $('#title').value = quarterTitle(rows.map(r => r.date));
